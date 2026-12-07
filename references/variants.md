@@ -1,6 +1,6 @@
-# casedeck variant catalog: 170 slide recipes
+# casedeck variant catalog: 220 slide recipes
 
-A recipe is a starting point, not a template. Pick one per slide (V001-V170), then **pull it** to fit the content: stretch the weights inside their range, flip sides, change the item count, swap a heading style. Two slides in one deck never use the same recipe, and two neighbouring slides never use the same grid family.
+A recipe is a starting point, not a template. Pick one per slide (V001-V220), then **pull it** to fit the content: stretch the weights inside their range, flip sides, change the item count, swap a heading style. Two slides in one deck never use the same recipe, and two neighbouring slides never use the same grid family.
 
 ## How to read a recipe
 
@@ -315,9 +315,66 @@ New blocks (`venn`, `milestones`, `statement`, `orgTree`, `cycle`) and mixes tha
 | V169 | `rows 1:1.2` | `stackedBars` percent wide | `argumentList` 3 rows with tags | which is on top |
 | V170 | `cols 1:1:1` | `cycle` + `heroStat` grad + `logoWall` 1 col | none | cell order |
 
+## V. New structures: driver trees, marimekko, annotated screenshots and more (V171-V220)
+
+Each recipe also names the item **pattern** (references/content.md) it suits, so the inside of the slide changes along with the layout.
+
+| ID | Grid | Main | Support | Pattern | Pull |
+|---|---|---|---|---|---|
+| V171 | `cols 1.4-1.7:1` | `driverTree` (value = product of drivers) | `iconList` ink (lever per driver) | number-led | highlight the biggest driver |
+| V172 | `rest / foot 0.5` | `driverTree` full width | `callout` (which driver moves most) | number-led | 2 or 3 children |
+| V173 | `rows 1.4:1` | `driverTree` | `kpiStrip` plain (targets per leaf) | number-led | KPI style |
+| V174 | `cols 1.3:1` | `marimekko` (size x mix) | `argumentList` 3 rows | label-value | 3-5 columns |
+| V175 | `rest / foot 0.72` | `marimekko` | `noteTiles` | label-value | series 2-4 |
+| V176 | `cols 1:1` | `marimekko` today | `stackedBars` percent target | label-value | same series |
+| V177 | `cols 1.3-1.6:1` | `dumbbell` (today vs target per unit) | `statement` tint (the so-what) | from-to | gap column on/off |
+| V178 | `band 0.92 / rest` | `kpiStrip` outline | `dumbbell` | from-to | rows 4-7 |
+| V179 | `cols 1:1` | `dumbbell` (us vs benchmark) | `fourBox` | from-to | which side leads |
+| V180 | `rest` (full) | `annotatedPicture` (real screenshot, 3-5 marks) | none | annotation | picture left or right |
+| V181 | `rest / band 0.72` | `annotatedPicture` | `verdictStrip` | annotation | picW 0.55-0.65 |
+| V182 | `rows 1.6:1` | `annotatedPicture` side right | `processH` num (how a user moves through it) | annotation | marks 3-4 |
+| V183 | `cols 1.2-1.5:1` | `prosCons` with verdict | `heroStat` outline | action | items 3-5 per side |
+| V184 | `rows 1.2:1` | `prosCons` no verdict | `scoreGrid` (the options behind it) | action | verdict on/off |
+| V185 | `cols 1:1.2` | `prosCons` | `photoPanel` (the option pictured) | action | picture side |
+| V186 | `cols 1.2:1` | `fourBox` (strengths, weaknesses, opportunities, threats, or 4 lenses) | `stackPanel` line (moves) | action | highlighted box |
+| V187 | `rest / foot 0.5` | `fourBox` full width | `callout` outline | action | items 2-4 per box |
+| V188 | `cols 1:1` | `fourBox` | `questionGrid` 1 col | action + question | which side |
+| V189 | `rows 1:1.3` | `spectrum` (options between two poles) | `cardGrid` 3 cols ring | micro | zones on/off |
+| V190 | `rest / foot 0.72` | `spectrum` with highlight = the choice | `noteTiles` | micro | 3-6 items |
+| V191 | `band 1.6 / rest` | `statement` band | `spectrum` | micro + paragraph | statement style |
+| V192 | `rest` (full) | `textColumns` 3 cols numbered | none | paragraph | 2-4 columns |
+| V193 | `cols 1.6:1` | `textColumns` 2 cols with icons | `heroStat` grad | paragraph | numbered or icons |
+| V194 | `rows 1:1` | `textColumns` 3 cols | `stackedBars` or `columnChart` (the evidence) | paragraph | which row leads |
+| V195 | `cols 1.3:1` | `questionGrid` 2 cols, 4-6 questions | `statement` outline left layout | question | cols 1-3 |
+| V196 | `rest / band 0.72` | `questionGrid` 3 cols | `verdictStrip` | question | 3-6 items |
+| V197 | `cols 1:1.3` | `heroStat` tint | `questionGrid` 1 col | number-led + question | hero side |
+| V198 | `cols 1:1.2` | `zigzag` 4-6 steps | `photoPanel` stack | title-line | highlight step |
+| V199 | `cols 1.2:1` | `zigzag` | `statusTable` ink (readiness per step) | title-line | 4-5 steps |
+| V200 | `rows 1.3:1 > top: cols 1:1` | `zigzag` + `venn` | `callout` | title-line + micro | cell order |
+| V201 | `cols 1:1:1` | `heroStat` grad + `dumbbell` + `prosCons` | none | mixed | middle cell weight |
+| V202 | `band 1.0 / rest > rest: cols 1.4:1` | `logoWall` 6 across | `marimekko` + `iconList` ink | micro + label-value | strip position |
+| V203 | `cols 1.5:1 > right: rows 1:1` | `annotatedPicture` | `heroStat` outline + `noteTiles` | annotation | right split |
+| V204 | `rows 1:1` | `milestones` | `textColumns` 3 cols | title-line + paragraph | milestone count |
+| V205 | `cols 1:1.4` | `cycle` | `textColumns` 2 cols | micro + paragraph | steps 4-5 |
+| V206 | `cols 1.4:1` | `house` | `questionGrid` 1 col | action + question | pillars 3-4 |
+| V207 | `rest / foot 0.72` | `orgTree` | `noteTiles` decision rights | action | children 3-5 |
+| V208 | `cols 1:1` | `fourBox` | `driverTree` | action + number-led | which side |
+| V209 | `rows 1.2:1` | `heatmap` wide | `prosCons` | label-value + action | rows 4-6 |
+| V210 | `cols 1.2:1` | `bubbleChart` | `questionGrid` 1 col | micro + question | zones |
+| V211 | `band 0.75 / rest` | `verdictStrip` | `dumbbell` | from-to | verdict top |
+| V212 | `rest / band 1.0` | `textColumns` 3 cols | `logoWall` 5 across in the band | paragraph + micro | band on top or bottom |
+| V213 | `cols 1.3:1` | `slope` | `fourBox` | from-to + action | highlight lines |
+| V214 | `rows 1:1.2` | `kpiStrip` grad | `annotatedPicture` | number-led + annotation | KPI 3-4 |
+| V215 | `cols 1:1.3` | `statement` left layout | `marimekko` | paragraph + label-value | statement style |
+| V216 | `rest / foot 0.5` | `zigzag` full width (6 steps) | `callout` | title-line | 5-6 steps |
+| V217 | `cols 1.5:1` | `matrix` 3 cols | `questionGrid` 1 col | label-value + question | bands 3-4 |
+| V218 | `cols 1:1` | `photoPanel` stack | `prosCons` | annotation + action | picture side |
+| V219 | `rows 1:1` | `driverTree` | `milestones` (when each driver moves) | number-led + title-line | milestones 4-6 |
+| V220 | `cols 1.2:1:1` | `textColumns` 1 col + `heatmap` + `questionGrid` 1 col | none | paragraph + label-value + question | cell order |
+
 ## Planning a deck with the catalog
 
-0. Pick the storyline first (`references/storylines.md`): the order comes from the context, the recipes come after.
+0. Pick the storyline first (`references/storylines.md`): the order comes from the context, the recipes come after. Then pick title forms and item patterns per slide (`references/content.md`).
 1. Name each slide's content shape, then shortlist 2-3 recipes from its group.
 2. Pick the one whose grid differs most from the previous slide.
 3. Write the plan line: `slide n -> V0xx, pulled: <two or more pulls>, brands: <list> -> logos`.

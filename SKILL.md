@@ -46,11 +46,12 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
     - **Small arrow markers:** where "->" reads too small (a marker before a cell, between table sides), use "|>" (`arrowMark`).
     - Big block arrows (shapes) are fine in flows.
     - `T()` auto-replaces stray dashes and arrows, but write it right anyway.
-11. **Never clone, always remix.** Follow the remix rules in `references/layouts.md`, section 5, and use the 170 recipes in `references/variants.md`:
+11. **Never clone, always remix.** Follow the remix rules in `references/layouts.md`, section 5, and use the 220 recipes in `references/variants.md`:
     - **The order comes from the context.** Pick a storyline from `references/storylines.md` (SL01-SL14) by what the audience must do and whether they already agree, choose its variant (A/B/C), then bend it (cut, merge, move a role). Two decks with different purposes never share an order, and a deck never repeats the order of an earlier deck (`plan_check.js` compares with the history).
     - **No monotony:** alternate weight (text, visual, data), direction (horizontal, vertical, radial, grid), emphasis position and density from slide to slide, and put one breathing slide (`statement`, `heroStat`, `venn`, `photoPanel`, `cycle`) in every four. Never three slides of one weight in a row, never two dense slides in a row.
+    - **Content varies too, not only layout** (`references/content.md`): rotate title forms (claim, number, contrast, cause, action, comparison, condition, tension), item patterns (title-line, number-led, action, question, from-to, quote, label-value, paragraph, annotation, micro), item counts (2-7) and text length (micro, line, paragraph). No neighbouring slides with the same title form, or the same pattern with the same count.
     - Choose blocks from the content shape, not from a fixed recipe.
-    - Give every slide a recipe ID (V001-V170) and pull it at least two ways (stretch weights, flip, re-count, re-head, re-mark, re-emphasise, swap support). No recipe twice in a deck, no grid family twice in a row.
+    - Give every slide a recipe ID (V001-V220) and pull it at least two ways (stretch weights, flip, re-count, re-head, re-mark, re-emphasise, swap support). No recipe twice in a deck, no grid family twice in a row.
     - Recipes can be merged across groups when a slide carries two content shapes.
     - Every slide gets a different main block and grid.
     - Use at least three heading styles per deck.
@@ -120,7 +121,7 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
    - Take parts from `templates/gallery-spec.js` (20 different layouts) and mix them.
    - Check the plan against the remix rules (section 5) before writing code.
    - List every brand and tool named on each slide (each one needs its logo, rule 12), mark where a photo adds meaning, and mark where a generated visual (flowchart, 3D, diagram) is needed (rule 12b).
-   - **Write the plan as `/scratch/plan.json`** (format at the top of `scripts/plan_check.js`: storyline, then per slide role, recipe, main, support, grid, heads, weight, direction, emphasis, density, assets) and run:
+   - **Write the plan as `/scratch/plan.json`** (format at the top of `scripts/plan_check.js`: storyline, then per slide role, recipe, main, support, grid, heads, weight, direction, emphasis, density, assets, titleForm, pattern, items, length) and run:
      ```bash
      node "$SK/scripts/plan_check.js" /scratch/plan.json
      ```
@@ -190,13 +191,14 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
 
 | Path | What it is |
 |---|---|
-| `scripts/casedeck.js` | `createDeck`, 46 blocks (incl. `argumentList`, `house`, `heatmap`, `stackedBars`, `bubbleChart`, `slope`, `stairs`, `iconGrid`, `photoPanel`, `logoWall`, `venn`, `milestones`, `statement`, `orgTree`, `cycle`), `vstack` for centred icon/title/text stacks, `svgAsset` for generated visuals, logo paths accepted as `icon`, grid helpers (`CONTENT`, `cols`, `rows`, `rowsFixed`), heading styles (`blockHead`) and the primitives. `T()` enforces Arial, a 9 pt minimum, hyphens and "->"; `arrowMark()` draws "|>". Each block's header comment gives its data shape |
+| `scripts/casedeck.js` | `createDeck`, 56 blocks (incl. `driverTree`, `marimekko`, `dumbbell`, `annotatedPicture`, `prosCons`, `fourBox`, `spectrum`, `textColumns`, `questionGrid`, `zigzag`, `argumentList`, `house`, `heatmap`, `stackedBars`, `bubbleChart`, `slope`, `stairs`, `iconGrid`, `photoPanel`, `logoWall`, `venn`, `milestones`, `statement`, `orgTree`, `cycle`), `vstack` for centred icon/title/text stacks, `svgAsset` for generated visuals, logo paths accepted as `icon`, grid helpers (`CONTENT`, `cols`, `rows`, `rowsFixed`), heading styles (`blockHead`) and the primitives. `T()` enforces Arial, a 9 pt minimum, hyphens and "->"; `arrowMark()` draws "|>". Each block's header comment gives its data shape |
 | `scripts/get_asset.py` | Downloads an image, removes the background (flood-fill, rembg or macOS Vision) and trims it to a transparent PNG |
 | `scripts/lift_subject.swift` | macOS Vision subject-lift helper. `get_asset.py` compiles it into `~/.cache/casedeck/bin` |
 | `scripts/setup.sh` | Installs the Node dependencies into `~/.cache/casedeck` and prints `NODE_PATH` |
 | `scripts/render.sh` | Renders a .pptx to one PNG per slide |
 | `references/layouts.md` | Content shape -> blocks, grid helpers, dials, remix rules, gallery index |
-| `references/variants.md` | 170 slide recipes (V001-V170) grouped by content shape, with ranges to pull each one; group S covers brands and tools with logos, group T consulting staples and real assets, group U the newer shapes and cross-group mixes |
+| `references/variants.md` | 220 slide recipes (V001-V220) grouped by content shape, with ranges to pull each one; group S covers brands and tools with logos, group T consulting staples and real assets, group U the newer shapes and cross-group mixes, group V new structures with their item pattern |
+| `references/content.md` | Content variety: 8 title forms, 10 item patterns, item counts and text lengths, with the plan fields plan_check reads |
 | `references/storylines.md` | 14 storyline patterns (SL01-SL14) with variants: the slide order picked from the context, bending rules and the rhythm dials |
 | `scripts/plan_check.js` | Lints `plan.json` before building: repeats, rhythm, quotas, storyline, and order versus earlier decks (`--record` adds the deck to `~/.cache/casedeck/history.json`) |
 | `templates/gallery-spec.js` | 20-slide parts bin, each slide a different layout, fictional content. Take parts from it, never whole slides |

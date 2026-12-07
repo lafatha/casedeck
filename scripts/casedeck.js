@@ -1079,4 +1079,194 @@ module.exports = {
   iconGrid, stairs, photoPanel, logoWall, argumentList, house, heatmap, stackedBars, bubbleChart, slope,
   // blocks (v4)
   venn, milestones, statement, orgTree, cycle, arrowLine,
+  // blocks (v5)
+  driverTree, marimekko, dumbbell, annotatedPicture, prosCons, fourBox, spectrum, textColumns, questionGrid, zigzag,
 };
+
+// ================================================================ V5: NEW STRUCTURES (so slides differ in build, not only in skin)
+// Value driver tree, left to right: a value at each node and the operator that links siblings (x, +, -).
+// root: {label, value}; children: [{label, value, op, children: [{label, value, op}]}] - op sits between a node and the one above it.
+async function driverTree(s, { x, y, w, h }, { root, children }) {
+  const cg = 0.55, colW = (w - 2 * cg) / 3, nw = Math.min(colW, 3.0), x1 = x, x2 = x + colW + cg, x3 = x + 2 * (colW + cg);
+  const leaves = children.reduce((a, c) => a + Math.max(1, (c.children || []).length), 0), lh = h / leaves, nh = Math.min(0.78, lh - 0.12);
+  const node = async (nx, cy, n, hi) => {
+    if (hi) await grad(s, nx, cy - nh / 2, nw, nh); else box(s, nx, cy - nh / 2, nw, nh, { fill: P.tint, noLine: true });
+    T(s, [{ text: n.value, options: { bold: true, fontSize: 15, color: hi ? WHITE : P.main, breakLine: true } }, { text: n.label, options: { fontSize: 9.5, color: hi ? WHITE : INK } }], { x: nx + 0.12, y: cy - nh / 2, w: nw - 0.24, h: nh });
+  };
+  const op = (cx, cy, t) => { s.addShape(pres.shapes.OVAL, { x: cx - 0.15, y: cy - 0.15, w: 0.3, h: 0.3, fill: { color: WHITE }, line: { color: INK, width: 1 } }); T(s, t, { x: cx - 0.15, y: cy - 0.15, w: 0.3, h: 0.3, fontSize: 11, bold: true, align: "center" }); };
+  let k = 0; const cys = [];
+  for (const c of children) {
+    const nl = Math.max(1, (c.children || []).length), top = y + k * lh, cy = top + (nl * lh) / 2; cys.push(cy);
+    const lcy = (c.children || []).map((_, j) => top + (j + 0.5) * lh), mx = x2 + nw + cg / 2;
+    if (lcy.length) { hline(s, x2 + nw, cy, cg / 2, { color: INK, w: 1 }); vline(s, mx, lcy[0], lcy[lcy.length - 1] - lcy[0], { color: INK, w: 1 }); }
+    for (let j = 0; j < lcy.length; j++) { hline(s, mx, lcy[j], cg / 2, { color: INK, w: 1 }); await node(x3, lcy[j], c.children[j], false); if (j && c.children[j].op) op(mx, (lcy[j - 1] + lcy[j]) / 2, c.children[j].op); }
+    k += nl;
+  }
+  const rcy = y + h / 2, m1 = x1 + nw + cg / 2;
+  hline(s, x1 + nw, rcy, cg / 2, { color: INK, w: 1 }); vline(s, m1, cys[0], cys[cys.length - 1] - cys[0], { color: INK, w: 1 });
+  for (let i = 0; i < children.length; i++) { hline(s, m1, cys[i], x2 - m1, { color: INK, w: 1 }); await node(x2, cys[i], children[i], !!children[i].highlight); if (i && children[i].op) op(m1, (cys[i - 1] + cys[i]) / 2, children[i].op); }
+  await node(x1, rcy, root, true);
+}
+
+// Marimekko: column WIDTH = size of each group, segment HEIGHT = mix inside it. series: 2-4 names; items: [{label, values: [...]}]
+async function marimekko(s, { x, y, w, h }, { title, head = "none", series, items, note }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), legH = 0.3, labH = 0.46, noteH = note ? 0.3 : 0;
+  const fills = [P.deep, P.main, P.tint, WHITE], fg = [WHITE, WHITE, INK, INK];
+  let lx = x; series.forEach((sr, k) => { box(s, lx, top + 0.08, 0.16, 0.16, k === 3 ? { line: INK, lw: 0.75 } : { fill: fills[k], noLine: true }); T(s, sr, { x: lx + 0.22, y: top, w: 1.7, h: legH, fontSize: 9 }); lx += 1.95; });
+  const gy = top + legH + 0.08, gh = y + h - noteH - labH - gy, tot = items.reduce((a, it) => a + it.values.reduce((p, q) => p + q, 0), 0);
+  let cx = x;
+  for (const it of items) {
+    const sum = it.values.reduce((p, q) => p + q, 0), cw = (w * sum) / tot; let cy = gy + gh;
+    it.values.forEach((v, k) => { const sh = (gh * v) / sum; cy -= sh; box(s, cx, cy, cw, sh, k === 3 ? { line: INK, lw: 0.75 } : { fill: fills[k], line: WHITE, lw: 1 }); if (sh > 0.26 && cw > 0.5) T(s, Math.round((v / sum) * 100) + "%", { x: cx, y: cy, w: cw, h: sh, fontSize: 9.5, bold: true, color: fg[k], align: "center" }); });
+    T(s, twoLine(it.label, Math.round((sum / tot) * 100) + "% of total", { a: 10, b: 9 }), { x: cx + 0.02, y: gy + gh + 0.04, w: cw - 0.04, h: labH - 0.04, align: "center", valign: "top" });
+    cx += cw;
+  }
+  if (note) T(s, note, { x, y: y + h - noteH, w, h: noteH, fontSize: 9, italic: true });
+}
+
+// Dumbbell: two dots per row on a shared scale (before -> after, us vs benchmark), joined by a bar; gap printed on the right.
+// rows: [{icon, label, a, b, aText, bText, gap}]; legend: [labelA, labelB]
+async function dumbbell(s, { x, y, w, h }, { title, head = "none", legend = ["Before", "After"], rows: rs, min = 0, max, labelW: lw0 = 2.6 }) {
+  const labelW = Math.min(lw0, w * 0.3), top = y + (await blockHead(s, { x, y, w }, title, head)), gx = x + labelW, gw = w - labelW - (rs.some((r) => r.gap) ? 0.9 : 0.1), M = max || Math.max(...rs.flatMap((r) => [r.a, r.b]));
+  const X = (v) => gx + 0.3 + ((gw - 0.6) * (v - min)) / (M - min || 1);
+  s.addShape(pres.shapes.OVAL, { x: gx, y: top + 0.08, w: 0.16, h: 0.16, fill: { color: WHITE }, line: { color: P.main, width: 1.5 } }); T(s, legend[0], { x: gx + 0.22, y: top, w: 1.6, h: 0.3, fontSize: 9 });
+  s.addShape(pres.shapes.OVAL, { x: gx + 1.9, y: top + 0.08, w: 0.16, h: 0.16, fill: { color: P.main }, line: { color: P.main, width: 1.5 } }); T(s, legend[1], { x: gx + 2.12, y: top, w: 1.6, h: 0.3, fontSize: 9 });
+  const r0 = top + 0.4, rh = (y + h - r0) / rs.length;
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], cy = r0 + i * rh + rh / 2, xa = X(r.a), xb = X(r.b);
+    let tx = x; if (r.icon) { await icon(s, r.icon, x, cy - 0.12, 0.24, P.main); tx += 0.36; }
+    T(s, r.label, { x: tx, y: cy - rh / 2, w: labelW - (tx - x) - 0.1, h: rh, fontSize: 10, bold: true });
+    hline(s, gx + 0.3, cy, gw - 0.6, { dash: "dash" });
+    box(s, Math.min(xa, xb), cy - 0.035, Math.abs(xb - xa), 0.07, { fill: P.tint, noLine: true });
+    s.addShape(pres.shapes.OVAL, { x: xa - 0.12, y: cy - 0.12, w: 0.24, h: 0.24, fill: { color: WHITE }, line: { color: P.main, width: 1.5 } });
+    s.addShape(pres.shapes.OVAL, { x: xb - 0.12, y: cy - 0.12, w: 0.24, h: 0.24, fill: { color: P.main }, line: { color: P.main, width: 1.5 } });
+    const ab = xa <= xb;
+    T(s, r.aText ?? String(r.a), { x: ab ? xa - 0.9 : xa + 0.16, y: cy - 0.3, w: 0.74, h: 0.22, fontSize: 9, align: ab ? "right" : "left" });
+    T(s, r.bText ?? String(r.b), { x: ab ? xb + 0.16 : xb - 0.9, y: cy - 0.3, w: 0.74, h: 0.22, fontSize: 9, bold: true, color: P.main, align: ab ? "left" : "right" });
+    if (r.gap) T(s, r.gap, { x: x + w - 0.95, y: cy - rh / 2, w: 0.95, h: rh, fontSize: 12, bold: true, color: P.main, align: "right" });
+    if (i < rs.length - 1) hline(s, x, cy + rh / 2, w);
+  }
+}
+
+// Annotated picture: a REAL screenshot or photo with numbered markers on it and the matching numbered notes beside it.
+// marks: [{x, y, title, text}] with x/y as 0-1 of the picture; side: "left" (picture left) | "right"; caption = credit.
+async function annotatedPicture(s, { x, y, w, h }, { file, marks, side = "left", picW = 0.6, caption, title, head = "none" }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), H = y + h - top, pw = w * picW, px = side === "left" ? x : x + w - pw, nx = side === "left" ? x + pw + 0.25 : x, nw = w - pw - 0.25;
+  const capH = caption ? 0.3 : 0;
+  box(s, px, top, pw, H, { line: RULE, lw: 0.75 });
+  const pr = await picture(s, { x: px + 0.12, y: top + 0.12, w: pw - 0.24, h: H - 0.24 - capH }, file, { alt: caption || "annotated picture" });
+  if (caption) T(s, caption, { x: px + 0.12, y: top + H - capH, w: pw - 0.24, h: capH, fontSize: 9, italic: true, color: MUTED });
+  const nh = H / marks.length;
+  for (let i = 0; i < marks.length; i++) {
+    const m = marks[i], mx = pr.x + m.x * pr.w, my = pr.y + m.y * pr.h;
+    s.addShape(pres.shapes.OVAL, { x: mx - 0.17, y: my - 0.17, w: 0.34, h: 0.34, fill: { color: P.main }, line: { color: WHITE, width: 1.5 } });
+    T(s, String(i + 1), { x: mx - 0.17, y: my - 0.17, w: 0.34, h: 0.34, fontSize: 11, bold: true, color: WHITE, align: "center" });
+    const ny = top + i * nh;
+    numSquare(s, String(i + 1), nx, ny + (nh - 0.4) / 2, 0.4);
+    T(s, twoLine(m.title, m.text || "", { a: 11, b: 9.5 }), { x: nx + 0.52, y: ny, w: nw - 0.54, h: nh });
+    if (i < marks.length - 1) hline(s, nx, ny + nh, nw);
+  }
+}
+
+// Pros and cons: two lists with check / cross icons, and an optional verdict band under them.
+// pros/cons: {title, items: [text]}; verdict: {icon, lead, text}
+async function prosCons(s, { x, y, w, h }, { pros, cons, verdict }) {
+  const vh = verdict ? 0.6 : 0, g = 0.25, cw = (w - g) / 2, ch = h - vh - (verdict ? 0.15 : 0);
+  for (const [p, cx, ok] of [[pros, x, true], [cons, x + cw + g, false]]) {
+    const hh = 0.42;
+    box(s, cx, y, cw, hh, ok ? { fill: P.tint, noLine: true } : { fill: INK, noLine: true });
+    await icon(s, ok ? "TbThumbUp" : "TbThumbDown", cx + 0.14, y + 0.09, 0.24, ok ? P.main : WHITE);
+    T(s, p.title, { x: cx + 0.5, y, w: cw - 0.6, h: hh, fontSize: 12, bold: true, color: ok ? INK : WHITE });
+    const rh = (ch - hh - 0.06) / p.items.length;
+    for (let i = 0; i < p.items.length; i++) {
+      const ry = y + hh + 0.06 + i * rh;
+      await icon(s, ok ? "TbCircleCheck" : "TbCircleX", cx + 0.12, ry + (rh - 0.26) / 2, 0.26, ok ? P.main : INK);
+      T(s, p.items[i], { x: cx + 0.52, y: ry, w: cw - 0.6, h: rh, fontSize: 10.5 });
+      if (i < p.items.length - 1) hline(s, cx, ry + rh, cw);
+    }
+  }
+  if (verdict) await callout(s, { x, y: y + h - vh, w, h: vh }, { icon: verdict.icon || "TbScale", lead: verdict.lead, text: verdict.text, outline: true });
+}
+
+// Four boxes (no axes): four list panels with a head band; one may be highlighted (strengths / weaknesses / opportunities / threats, or any 4 lenses).
+// boxes: [{icon, title, items: [text], highlight}]
+async function fourBox(s, { x, y, w, h }, { boxes }) {
+  const g = 0.12, bw = (w - g) / 2, bh = (h - g) / 2, hh = 0.44;
+  for (let i = 0; i < 4; i++) {
+    const b = boxes[i], bx = x + (i % 2) * (bw + g), by = y + Math.floor(i / 2) * (bh + g), hi = !!b.highlight;
+    box(s, bx, by, bw, bh);
+    if (hi) await grad(s, bx, by, bw, hh); else box(s, bx, by, bw, hh, { fill: i % 3 === 0 ? P.tint : WHITE, noLine: i % 3 === 0 });
+    await icon(s, b.icon, bx + 0.14, by + (hh - 0.26) / 2, 0.26, hi ? WHITE : P.main);
+    T(s, b.title, { x: bx + 0.5, y: by, w: bw - 0.6, h: hh, fontSize: 12, bold: true, color: hi ? WHITE : INK });
+    if (!hi && i % 3 !== 0) hline(s, bx, by + hh, bw, { color: P.main, w: 1 });
+    const ih = Math.min(0.42, (bh - hh - 0.12) / b.items.length), i0 = by + hh + (bh - hh - ih * b.items.length) / 2;
+    b.items.forEach((t, j) => { arrowMark(s, bx + 0.12, i0 + j * ih, ih, { w: 0.22, fontSize: 9 }); T(s, t, { x: bx + 0.4, y: i0 + j * ih, w: bw - 0.52, h: ih, fontSize: 10 }); });
+  }
+}
+
+// Spectrum: options placed along one scale between two poles (centralised <-> local, manual <-> automated); labels alternate above and below.
+// left/right: pole names; items: [{label, text, v (0-1), highlight}]; zones: optional names under the scale, equal widths
+async function spectrum(s, { x, y, w, h }, { left, right, items, zones }) {
+  const ly = y + h / 2, pad = 1.6, sx = x + pad, sw = w - 2 * pad;
+  T(s, left, { x, y: ly - 0.3, w: pad - 0.15, h: 0.6, fontSize: 11, bold: true, align: "right" });
+  T(s, right, { x: x + w - pad + 0.15, y: ly - 0.3, w: pad - 0.15, h: 0.6, fontSize: 11, bold: true });
+  box(s, sx, ly - 0.06, sw, 0.12, { fill: P.tint, noLine: true });
+  s.addShape(pres.shapes.LINE, { x: sx, y: ly, w: sw, h: 0, line: { color: INK, width: 1, beginArrowType: "triangle", endArrowType: "triangle" } });
+  if (zones) zones.forEach((z, i) => { const zw = sw / zones.length; if (i) vline(s, sx + i * zw, ly - 0.2, 0.4, { color: INK, w: 1 }); T(s, z, { x: sx + i * zw, y: ly + 0.1, w: zw, h: 0.26, fontSize: 9, italic: true, color: MUTED, align: "center" }); });
+  const bw = Math.min(2.3, sw / Math.max(2, items.length / 2 + 0.5)), bh = h / 2 - 0.55;
+  const order = items.map((it, i) => [it, i]).sort((a, b) => a[0].v - b[0].v);
+  for (let k = 0; k < order.length; k++) {
+    const [it] = order[k], mx = sx + it.v * sw, up = k % 2 === 0, hi = !!it.highlight, by = up ? y : ly + 0.55, bx = Math.min(Math.max(x, mx - bw / 2), x + w - bw);
+    s.addShape(pres.shapes.OVAL, { x: mx - 0.13, y: ly - 0.13, w: 0.26, h: 0.26, fill: { color: hi ? P.main : WHITE }, line: { color: P.main, width: 1.5 } });
+    vline(s, mx, up ? by + bh : ly + 0.13, up ? ly - 0.13 - (by + bh) : by - ly - 0.13, { color: P.main, w: 1 });
+    if (hi) await grad(s, bx, by, bw, bh); else box(s, bx, by, bw, bh, { line: RULE, lw: 0.75 });
+    T(s, twoLine(it.label, it.text || "", { a: 11, b: 9.5 }), { x: bx + 0.1, y: by, w: bw - 0.2, h: bh, align: "center", color: hi ? WHITE : INK });
+  }
+}
+
+// Text columns: an editorial slide - 2-4 columns, each with a kicker (small label), a bold lead sentence and a short paragraph.
+// cols: [{icon, kicker, lead, text}]; numbered: big "01" instead of an icon
+async function textColumns(s, { x, y, w, h }, { cols: cs, numbered = false }) {
+  const g = 0.3, cw = (w - g * (cs.length - 1)) / cs.length, markH = numbered ? 0.6 : 0.42;
+  // all columns share one top line, and the group (rule, mark, kicker, lead, paragraph) is centred in the rect
+  const gHs = cs.map((c) => 0.14 + markH + 0.18 + (c.kicker ? 0.3 : 0) + textH(c.lead, cw, 13) + 0.14 + textH(c.text, cw, 10.5) + 0.06);
+  const y0 = y + Math.max(0, (h - Math.max(...gHs)) / 2);
+  for (let i = 0; i < cs.length; i++) {
+    const c = cs[i], cx = x + i * (cw + g), leadH = textH(c.lead, cw, 13) + 0.06, bodyH = textH(c.text, cw, 10.5) + 0.06;
+    hline(s, cx, y0, cw, { color: INK, w: 1.5 });
+    let cy = y0 + 0.14;
+    if (numbered) T(s, String(i + 1).padStart(2, "0"), { x: cx, y: cy, w: 1.2, h: markH, fontSize: 30, bold: true, color: P.main });
+    else await icon(s, c.icon, cx, cy, markH, P.main);
+    cy += markH + 0.18;
+    if (c.kicker) { T(s, c.kicker, { x: cx, y: cy, w: cw, h: 0.26, fontSize: 9.5, bold: true, color: P.main }); cy += 0.3; }
+    T(s, c.lead, { x: cx, y: cy, w: cw, h: leadH, fontSize: 13, bold: true }); cy += leadH + 0.08;
+    T(s, c.text, { x: cx, y: cy, w: cw, h: bodyH, fontSize: 10.5 });
+  }
+}
+
+// Question grid: the questions the audience will ask, each answered in two lines. items: [{icon, q, a}]
+async function questionGrid(s, { x, y, w, h }, { items, cols: nc = 2, title, head = "none" }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), g = 0.14, nr = Math.ceil(items.length / nc), tw = (w - g * (nc - 1)) / nc, th = (y + h - top - g * (nr - 1)) / nr;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i], tx = x + (i % nc) * (tw + g), ty = top + Math.floor(i / nc) * (th + g);
+    box(s, tx, ty, tw, th, (i + Math.floor(i / nc)) % 2 ? { line: RULE, lw: 0.75 } : { fill: P.tint, noLine: true });
+    T(s, "?", { x: tx + 0.12, y: ty + (th - 0.5) / 2, w: 0.45, h: 0.5, fontSize: 26, bold: true, color: P.main, align: "center" });
+    if (it.icon) await icon(s, it.icon, tx + tw - 0.38, ty + 0.12, 0.24, P.main);
+    T(s, [{ text: it.q, options: { bold: true, fontSize: 11, breakLine: true } }, { text: it.a, options: { fontSize: 10 } }], { x: tx + 0.65, y: ty, w: tw - 1.1, h: th });
+  }
+}
+
+// Zigzag: steps alternate left and right of a central spine with number squares on it (a vertical story of 3-6 steps).
+// steps: [{icon, title, text, highlight}]
+async function zigzag(s, { x, y, w, h }, { steps }) {
+  const n = steps.length, cx = x + w / 2, rh = h / n, d = Math.min(0.5, rh * 0.7), bw = w / 2 - d / 2 - 0.35;
+  vline(s, cx, y + rh / 2, h - rh, { color: P.main, w: 1.5 });
+  for (let i = 0; i < n; i++) {
+    const st = steps[i], cy = y + i * rh + rh / 2, left = i % 2 === 0, bx = left ? cx - d / 2 - 0.25 - bw : cx + d / 2 + 0.25, hi = !!st.highlight, bh = rh - 0.1;
+    numSquare(s, String(i + 1).padStart(2, "0"), cx - d / 2, cy - d / 2, d);
+    hline(s, left ? bx + bw : cx + d / 2, cy, 0.25, { color: P.main, w: 1 });
+    if (hi) await grad(s, bx, cy - bh / 2, bw, bh); else box(s, bx, cy - bh / 2, bw, bh, { fill: i % 2 ? WHITE : P.tint, line: RULE, lw: 0.75, noLine: i % 2 === 0 });
+    await icon(s, st.icon, left ? bx + bw - 0.4 : bx + 0.14, cy - 0.13, 0.26, hi ? WHITE : P.main);
+    T(s, twoLine(st.title, st.text || "", { a: 11, b: 9.5 }), { x: left ? bx + 0.14 : bx + 0.52, y: cy - bh / 2, w: bw - 0.66, h: bh, align: left ? "right" : "left", color: hi ? WHITE : INK });
+  }
+}

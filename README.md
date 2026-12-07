@@ -7,7 +7,8 @@ A Claude Code skill that turns one chapter or section of a document into a few *
 - **Colour:** gradient header bars, black and white text, and one accent colour (red by default).
 - **Icons:** Tabler line icons on every item.
 - **Asks first:** before building, Claude asks one short set of questions (content basis, slide count, accent colour, how many images), and skips anything the request already answers.
-- **170 layout variants, 46 blocks:** `references/variants.md` has 170 slide recipes (V001-V170) grouped by content shape. Each one has weight ranges and "pulls" (flip, re-count, re-head, re-emphasise), so no two slides look the same. Consulting staples are built in: executive summary rows, the "house" framework, heatmaps, stacked columns, bubble and slope charts, maturity stairs, icon grids, venn, milestones, statement slides, governance trees and cycles.
+- **220 layout variants, 56 blocks:** `references/variants.md` has 220 slide recipes (V001-V220) grouped by content shape. Each one has weight ranges and "pulls" (flip, re-count, re-head, re-emphasise), so no two slides look the same. Consulting staples are built in: executive summary rows, the "house" framework, heatmaps, stacked columns, bubble and slope charts, maturity stairs, icon grids, venn, milestones, statement slides, governance trees, cycles, value driver trees, marimekko, dumbbell charts, annotated screenshots, pros and cons, four boxes, spectrums, editorial text columns, question grids and zigzag steps.
+- **Content varies, not only layout:** `references/content.md` rotates title forms, item patterns, item counts and text length, and the plan checker enforces it.
 - **Order from context, never the same twice:** `references/storylines.md` has 14 storyline patterns (proposal, diagnostic, business case, option selection, strategy, status update...) with variants. `scripts/plan_check.js` checks the plan for monotony (weight, direction, emphasis and density must alternate, one breathing slide per four) and rejects an order that repeats an earlier deck.
 - **Visual mix rules:** every deck of 5+ slides needs a chart, a real-asset slide, a generated visual and a tile grid, uses no block more than twice and at least four grid families.
 - **Centred layouts:** every block centres its content in its grid cell (`vstack`), so no card or box has text stuck to the top with an empty band below.
@@ -76,10 +77,11 @@ These three slides are test content for the catalog (logos from Wikimedia Common
 |---|---|
 | `SKILL.md` | Rules and step-by-step workflow Claude follows |
 | `references/layouts.md` | Content shape -> blocks, grids, dials, remix rules, gallery index |
-| `references/variants.md` | 170 slide recipes (V001-V170) with ranges to pull each one |
+| `references/variants.md` | 220 slide recipes (V001-V220) with ranges to pull each one |
+| `references/content.md` | Title forms, item patterns, counts and lengths to rotate |
 | `references/storylines.md` | 14 storyline patterns picked from the context, with variants and rhythm rules |
 | `scripts/plan_check.js` | Plan linter: variety, rhythm, quotas, order versus earlier decks |
-| `scripts/casedeck.js` | `createDeck`, 46 blocks, grid helpers, `vstack`, primitives, `svgAsset`, logos as icons |
+| `scripts/casedeck.js` | `createDeck`, 56 blocks, grid helpers, `vstack`, primitives, `svgAsset`, logos as icons |
 | `scripts/get_asset.py` | Download an image, remove its background, trim it |
 | `scripts/lift_subject.swift` | macOS Vision subject-lift helper |
 | `scripts/setup.sh` | Dependency installer |

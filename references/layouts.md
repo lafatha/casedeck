@@ -4,7 +4,7 @@ Canvas 13.333 × 7.5 in. Content area **x 0.55 -> 12.78 (w 12.23), y 1.58 -> 6.5
 The source line (bottom-left, the ONLY thing there) and the page number (bottom-right) sit at y 6.8. Both are drawn by `deck.slide()`.
 Blocks do not shrink text, so cut words until the render fits.
 
-**Recipes:** `references/variants.md` holds 170 ready-to-pull slide recipes (V001-V170) built from the blocks and dials below. Plan with recipe IDs, then use this file for the details.
+**Recipes:** `references/variants.md` holds 220 ready-to-pull slide recipes (V001-V220) built from the blocks and dials below. Plan with recipe IDs, then use this file for the details.
 
 **How to use this file:** start from what the content *is* (section 1). Pick blocks for that, cut the slide with the grid helpers (section 2), then turn the dials (section 4) so no two slides look alike. The gallery (section 6) is a parts bin to take pieces from. It is never a menu of finished slides.
 
@@ -34,6 +34,16 @@ Blocks do not shrink text, so cut words until the render fits.
 | One claim that carries the slide | `statement` (with 2-4 proof points) |
 | Who decides, governance bodies | `orgTree` |
 | A loop that repeats (flywheel, review rhythm) | `cycle` |
+| A value built from drivers (price x volume, rate x base) | `driverTree` |
+| Size and mix at once | `marimekko` |
+| Gap between two values per row (today vs target, us vs benchmark) | `dumbbell`, `slope` |
+| A screen or picture that needs explaining | `annotatedPicture` |
+| Arguments for and against one option | `prosCons` |
+| Four lenses on one subject (strengths, weaknesses, opportunities, threats) | `fourBox` |
+| Options between two poles | `spectrum` |
+| A narrative that needs sentences, not bullets | `textColumns` |
+| The questions the audience will ask | `questionGrid` |
+| A vertical story of steps | `zigzag`, `timeline` |
 | Parties around one subject | `hubSpoke`, `cardGrid`, `table` |
 | Have / don't-have | `statusTable`, `scoreGrid` |
 | Parts of a proposal | `stackPanel`, `iconList`, `cardGrid` |
@@ -67,6 +77,7 @@ Change the weights between slides (1:1, 1:2, 2:1, 1.3:1, 1:1:1.2...).
 - **Text:** `cardGrid`, `stackPanel`, `iconList`, `quoteWall`, `butterfly`, `verdictStrip`, `noteTiles`, `callout`, `picture`, `assetStrip`
 - **Consulting staples (v3):** `argumentList` (executive summary), `house` (strategy temple), `heatmap`, `stackedBars`, `bubbleChart`, `slope`, `stairs`, `iconGrid`
 - **More shapes (v4):** `venn`, `milestones` (alternating above and below a line), `statement` (big claim + proofs), `orgTree` (top-down governance), `cycle` (loop of 3-6 steps), and the `arrowLine` primitive
+- **New structures (v5):** `driverTree`, `marimekko`, `dumbbell`, `annotatedPicture` (numbered marks on a real screenshot), `prosCons`, `fourBox`, `spectrum`, `textColumns` (editorial), `questionGrid`, `zigzag`
 - **Real assets (v3):** `photoPanel` (framed photo or screenshot + caption + points), `logoWall` (logo tiles with name and role)
 - **Centring:** every block centres its content in its cell. For custom drawing, use `cd.vstack(s, rect, [{icon, k}, {text, pt, bold}])`, which centres an icon/title/text stack in any rect.
 
@@ -101,7 +112,8 @@ Across one deck, use at least three heading styles, and never the same grid on t
 5. Slide order comes from a storyline in `references/storylines.md`, chosen from the context (proposal, diagnostic, business case, selection...), with its variant and bends. Never the same order as a previous deck.
 6. Before building, write the plan as `slide: content shape -> main block + grid + head`, then check it against rules 1-5.
 7. **Rhythm:** alternate weight (text, visual, data), direction (horizontal, vertical, radial, grid), emphasis position and density from slide to slide, with one breathing slide in every four (storylines.md section 4).
-8. Run `scripts/plan_check.js` on the plan; it enforces 1-7 and the quotas.
+8. **Content variety:** vary title forms, item patterns, item counts and text length (`references/content.md`).
+9. Run `scripts/plan_check.js` on the plan; it enforces 1-8 and the quotas.
 
 ## 6. Gallery index (`templates/gallery-spec.js`)
 
