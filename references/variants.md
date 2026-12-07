@@ -1,6 +1,6 @@
-# casedeck variant catalog: 120 slide recipes
+# casedeck variant catalog: 170 slide recipes
 
-A recipe is a starting point, not a template. Pick one per slide (V001-V120), then **pull it** to fit the content: stretch the weights inside their range, flip sides, change the item count, swap a heading style. Two slides in one deck never use the same recipe, and two neighbouring slides never use the same grid family.
+A recipe is a starting point, not a template. Pick one per slide (V001-V170), then **pull it** to fit the content: stretch the weights inside their range, flip sides, change the item count, swap a heading style. Two slides in one deck never use the same recipe, and two neighbouring slides never use the same grid family.
 
 ## How to read a recipe
 
@@ -258,8 +258,66 @@ These recipes make a deck read like a strategy-firm deck rather than a template:
 | V119 | `cols 1.3:1` | `logoWall` 2x3 (ecosystem), highlight the core tool | `hubSpoke` or `iconList` grad | cols 2-4 |
 | V120 | `cols 1:1:1` | `photoPanel` + `logoWall` + `argumentList` short | none | which cell carries the picture |
 
+## U. More shapes of argument and cross-group mixes (V121-V170)
+
+New blocks (`venn`, `milestones`, `statement`, `orgTree`, `cycle`) and mixes that pair blocks from different groups. They exist so that two decks on the same topic never look alike.
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V121 | `cols 1:1.1-1.4` | `venn` 3 sets, overlap = the target | `stackPanel` line (what each set needs) | 2 or 3 sets |
+| V122 | `rest / foot 0.5` | `venn` 2 sets, wide | `callout` outline | overlap text on/off |
+| V123 | `cols 1.2-1.5:1` | `cycle` 4-6 steps (flywheel, review rhythm) | `iconList` ink (owner per step) | steps 4-6 |
+| V124 | `rows 1.3:1` | `cycle` | `kpiStrip` plain (what the loop moves) | KPI 3-4 |
+| V125 | `rest / foot 0.5` | `milestones` 5-7 dated points, highlight the next one | `callout` | highlight position |
+| V126 | `band 0.92 / rest` | `kpiStrip` outline (progress numbers) | `milestones` | KPI on top or bottom |
+| V127 | `cols 1:1.1-1.3` | `statement` left layout (big claim + stacked proofs) | `columnChart` line (the proof as data) | statement style |
+| V128 | `rest` (full) | `statement` top layout, 3 proof points | none | style grad, tint or outline |
+| V129 | `rows 1:1` | `statement` (no points) as a band | `iconGrid` 4 cols plain | band height 1.4-2.0 |
+| V130 | `cols 1.4-1.7:1` | `orgTree` (governance, 3-4 bodies) | `table` tint (meeting rhythm) | children 3-4 |
+| V131 | `rest / band 0.72` | `orgTree` | `verdictStrip` (decision rights) | highlight one body |
+| V132 | `cols 1:1:1` | `heroStat` grad + `venn` + `stackPanel` line | none | which cell is the venn |
+| V133 | `cols 1.6:1 > right: rows 1:1` | `heatmap` | `heroStat` outline + `callout` | right split |
+| V134 | `band 1.0 / rest > rest: cols 1:1` | `logoWall` 5 across (one row) | `scoreGrid` + `statement` left | strip top or bottom |
+| V135 | `cols 1:1.3` | `stairs` 3 steps | `photoPanel` side (what the top step looks like) | steps 3-4 |
+| V136 | `rows 1.2:1` | `bubbleChart` | `iconGrid` 4 cols plain (one tile per bubble) | bubble count |
+| V137 | `cols 1.2:1` | `slope` | `statement` tint (the so-what) | highlight 1 or 2 |
+| V138 | `rest / foot 0.72` | `stackedBars` absolute, 5-6 columns | `noteTiles` | percent on/off |
+| V139 | `cols 1:1` | `stackedBars` percent (today) | `stackedBars` percent (target) | same series both sides |
+| V140 | `band 0.75 / rest` | `verdictStrip` on top | `house` (pillars only, no base) | base on/off |
+| V141 | `cols 1.7-2:1` | `house` with base | `heroStat` tint | pillar count |
+| V142 | `rows 1:1.3` | `argumentList` 3 rows, no tags | `processH` chevron (what happens next) | emphasis row |
+| V143 | `cols 1:1.4` | `iconList` grad (the ask, with values) | `argumentList` (why) | which side leads |
+| V144 | `cols 1:1:1` | three `photoPanel` stack panels (one per site, product or persona) | none | 2 or 3 panels |
+| V145 | `cols 1.3:1` | `photoPanel` side with a screenshot | `statusTable` line (feature readiness) | picW |
+| V146 | `rest / band 1.0` | `processH` ring | `assetStrip` (tools used in each step) | strip on top or bottom |
+| V147 | `cols 1:1.5` | `logoWall` 2 cols | `table` ink (tool, role, owner) | logos 4-6 |
+| V148 | `rows 1:1` | `milestones` | `heatmap` (readiness per milestone) | rows 3-4 |
+| V149 | `cols 1.3:1` | `quadrant` | `venn` 2 sets (why the winner fits both) | highlight quadrant |
+| V150 | `cols 1:1.2` | `pyramid` funnel | `slope` (conversion before/after) | funnel left or right |
+| V151 | `band 1.6 / rest > rest: cols 1:1` | `statement` band | `barRank` line + `quoteWall` 1 col | band height |
+| V152 | `cols 1.5:1` | `waterfall` grad | `argumentList` 3 rows (the levers) | bars 5-7 |
+| V153 | `rest / foot 0.5` | `scoreGrid`, logos as row icons | `callout` outline | criteria 4-6 |
+| V154 | `cols 1:1` | `chain` grad (cause path) | `cycle` (how it repeats) | steps 3 each |
+| V155 | `cols 1:1.6` | `timeline` tint vertical | `milestones` none (zoom on one phase) | timeline left |
+| V156 | `rows 1:1` | `iconGrid` 3 cols tint | `barCompare` | which row is the grid |
+| V157 | `cols 1.1:1` | `orgTree` | `cycle` (meeting rhythm loop) | children 3 |
+| V158 | `band 0.92 / rest > rest: cols 1:1:1` | `kpiStrip` grad | three `iconList` none heads | KPI count |
+| V159 | `cols 2:1` | `gantt` | `statement` outline (critical path in one sentence) | rows 5-7 |
+| V160 | `rest / band 0.72` | `bubbleChart` | `verdictStrip` | zones on/off |
+| V161 | `cols 1:1:1.2` | `heroStat` outline + `stairs` 3 + `statusTable` ink | none | middle weight |
+| V162 | `rows 1.4:1` | `house` | `milestones` (when each pillar lands) | base on/off |
+| V163 | `cols 1.2:1` | `logicTree` 3 branches | `heatmap` (size per leaf) | branches 2-3 |
+| V164 | `rest / foot 0.72` | `sideBySide` arrow on | `noteTiles` (one outline tile = open question) | emphasis side |
+| V165 | `cols 1:1.3` | `venn` 3 | `table` line (requirements per set) | overlap label |
+| V166 | `cols 1:1` | `photoPanel` stack (before photo) | `photoPanel` stack (after photo) | captions = credits |
+| V167 | `band 1.2 / rest` | `numberStrip` | `orgTree` | strip on top or bottom |
+| V168 | `cols 1.4:1` | `matrix` 3 cols | `statement` tint left layout without points | bands 3-4 |
+| V169 | `rows 1:1.2` | `stackedBars` percent wide | `argumentList` 3 rows with tags | which is on top |
+| V170 | `cols 1:1:1` | `cycle` + `heroStat` grad + `logoWall` 1 col | none | cell order |
+
 ## Planning a deck with the catalog
 
+0. Pick the storyline first (`references/storylines.md`): the order comes from the context, the recipes come after.
 1. Name each slide's content shape, then shortlist 2-3 recipes from its group.
 2. Pick the one whose grid differs most from the previous slide.
 3. Write the plan line: `slide n -> V0xx, pulled: <two or more pulls>, brands: <list> -> logos`.

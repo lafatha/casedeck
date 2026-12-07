@@ -958,6 +958,110 @@ async function slope(s, { x, y, w, h }, { title, head = "none", left, right, ite
   }
 }
 
+// ================================================================ V4: MORE SHAPES OF ARGUMENT
+// Straight connector with an arrowhead at (x2, y2).
+const arrowLine = (s, x1, y1, x2, y2, o = {}) => s.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.max(0.001, Math.abs(x2 - x1)), h: Math.max(0.001, Math.abs(y2 - y1)),
+  flipH: x2 < x1, flipV: y2 < y1, line: { color: o.color || P.main, width: o.w || 1.25, endArrowType: "triangle" } });
+
+// Venn: 2 or 3 overlapping full circles (tinted, see-through), a label inside each, and the overlap named in the middle.
+// sets: [{icon, title, text}] (2-3); overlap: {title, text}
+async function venn(s, { x, y, w, h }, { sets, overlap }) {
+  const n = sets.length, d = n === 2 ? Math.min(h * 0.95, w * 0.62) : Math.min(h * 0.64, w * 0.5), cx = x + w / 2, cy = y + h / 2;
+  const off = d * 0.3, pos = n === 2 ? [[cx - off, cy], [cx + off, cy]] : [[cx, cy - off * 0.95], [cx - off * 1.05, cy + off * 0.75], [cx + off * 1.05, cy + off * 0.75]];
+  pos.forEach(([px, py], i) => s.addShape(pres.shapes.OVAL, { x: px - d / 2, y: py - d / 2, w: d, h: d, fill: { color: i === 0 ? P.main : P.light, transparency: i === 0 ? 82 : 86 }, line: { color: P.main, width: 1 } }));
+  for (let i = 0; i < n; i++) {
+    const [px, py] = pos[i], dx = px - cx, dy = py - cy, len = Math.hypot(dx, dy) || 1, lx = px + (dx / len) * d * 0.2, ly = py + (dy / len) * d * 0.2, bw = d * 0.5;
+    await vstack(s, { x: lx - bw / 2, y: ly - d * 0.25, w: bw, h: d * 0.5 }, [{ icon: sets[i].icon, k: 0.42, ring: true }, { text: sets[i].title, pt: 11.5, bold: true }, { text: sets[i].text, pt: 9.5 }], { gap: 0.05 });
+  }
+  if (overlap) {
+    const ow = n === 2 ? d * 0.34 : d * 0.42, oy = n === 2 ? cy : cy + off * 0.15;
+    box(s, cx - ow / 2, oy - 0.36, ow, 0.72, { fill: P.main, noLine: true });
+    T(s, overlap.text ? twoLine(overlap.title, overlap.text, { a: 10.5, b: 9 }) : overlap.title, { x: cx - ow / 2 + 0.06, y: oy - 0.36, w: ow - 0.12, h: 0.72, fontSize: 10.5, bold: !overlap.text, color: WHITE, align: "center" });
+  }
+}
+
+// Milestones: a horizontal line with dated points; labels alternate above and below so 5-8 milestones fit without crowding.
+// items: [{date, icon, title, text, highlight}]
+async function milestones(s, { x, y, w, h }, { title, head = "none", items }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), H = y + h - top, ly = top + H / 2, n = items.length, cw = w / n, bh = H / 2 - 0.42;
+  s.addShape(pres.shapes.LINE, { x, y: ly, w, h: 0, line: { color: INK, width: 1.5, endArrowType: "triangle" } });
+  for (let i = 0; i < n; i++) {
+    const it = items[i], mx = x + i * cw + cw / 2, up = i % 2 === 0, hi = !!it.highlight;
+    s.addShape(pres.shapes.OVAL, { x: mx - 0.11, y: ly - 0.11, w: 0.22, h: 0.22, fill: { color: hi ? P.main : WHITE }, line: { color: P.main, width: 1.5 } });
+    T(s, it.date, { x: mx - cw / 2, y: up ? ly + 0.14 : ly - 0.38, w: cw, h: 0.24, fontSize: 10, bold: true, color: P.main, align: "center" });
+    const by = up ? top : ly + 0.42, bw = Math.min(cw * 1.7, 2.6), bx = Math.min(Math.max(x, mx - bw / 2), x + w - bw); // boxes stay inside the rect
+    vline(s, mx, up ? by + bh : ly + 0.11, up ? ly - 0.11 - (by + bh) : by - ly - 0.11, { color: P.main, w: 1 });
+    if (hi) await grad(s, bx, by, bw, bh); else box(s, bx, by, bw, bh, { fill: P.tint, noLine: true });
+    await vstack(s, { x: bx + 0.1, y: by, w: bw - 0.2, h: bh }, [{ icon: it.icon, k: 0.3, color: hi ? WHITE : P.main }, { text: it.title, pt: 11, bold: true, color: hi ? WHITE : INK }, { text: it.text, pt: 9.5, color: hi ? WHITE : INK }], { gap: 0.04 });
+  }
+}
+
+// Statement: one big sentence that carries the slide (the "so what"), with 2-4 proof points under or beside it.
+// style: "grad" | "tint" | "outline"; layout: "top" (statement band, points in a row) | "left" (statement panel, points stacked)
+async function statement(s, { x, y, w, h }, { text, sub, points = [], style = "grad", layout = "top" }) {
+  const left = layout === "left", sw = left ? w * 0.48 : w, sh = left ? h : (points.length ? Math.min(h * 0.5, 2.3) : h), c = style === "grad" ? WHITE : INK;
+  if (style === "grad") await grad(s, x, y, sw, sh); else box(s, x, y, sw, sh, style === "outline" ? { lw: 1.5 } : { fill: P.tint, noLine: true });
+  T(s, "“", { x: x + 0.2, y: y + 0.08, w: 0.6, h: 0.6, fontSize: 40, bold: true, color: style === "grad" ? WHITE : P.main, valign: "top" });
+  T(s, [{ text, options: { bold: true, fontSize: 20, breakLine: !!sub } }, ...(sub ? [{ text: sub, options: { fontSize: 11 } }] : [])], { x: x + 0.75, y, w: sw - 1.0, h: sh, color: c, valign: "middle" });
+  if (!points.length) return;
+  if (left) {
+    const px = x + sw + 0.25, pw = w - sw - 0.25, ph = h / points.length;
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i], py = y + i * ph;
+      await ring(s, p.icon, px, py + (ph - 0.5) / 2, 0.5);
+      T(s, twoLine(p.title, p.text, { a: 11.5, b: 10 }), { x: px + 0.65, y: py, w: pw - 0.7, h: ph });
+      if (i < points.length - 1) hline(s, px, py + ph, pw);
+    }
+  } else {
+    const py = y + sh + 0.18, ph = y + h - py, pw = w / points.length;
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i], px = x + i * pw;
+      if (i) vline(s, px, py + 0.1, ph - 0.2);
+      await vstack(s, { x: px + 0.2, y: py, w: pw - 0.4, h: ph }, [{ icon: p.icon, k: 0.5, ring: true }, { text: p.title, pt: 11.5, bold: true }, { text: p.text, pt: 10 }], { gap: 0.06 });
+    }
+  }
+}
+
+// Org / governance tree, top-down: one root, 2-5 children, each with a short list under it. Elbow connectors.
+// root: {icon, title, text}; children: [{icon, title, text, items: [text], highlight}]
+async function orgTree(s, { x, y, w, h }, { root, children }) {
+  const n = children.length, g = 0.15, rw = Math.min(4.2, Math.max(3.0, w * 0.45)), rh = 0.8, cw = (w - g * (n - 1)) / n, cy = y + rh + 0.5, ch = y + h - cy;
+  await grad(s, x + (w - rw) / 2, y, rw, rh);
+  await ring(s, root.icon, x + (w - rw) / 2 + 0.12, y + (rh - 0.46) / 2, 0.46);
+  T(s, twoLine(root.title, root.text || "", { a: 12, b: 9.5 }), { x: x + (w - rw) / 2 + 0.7, y, w: rw - 0.8, h: rh, color: WHITE });
+  const mid = y + rh + 0.25, xs = children.map((_, i) => x + i * (cw + g) + cw / 2);
+  vline(s, x + w / 2, y + rh, 0.25, { color: INK, w: 1 }); hline(s, xs[0], mid, xs[n - 1] - xs[0], { color: INK, w: 1 });
+  for (let i = 0; i < n; i++) {
+    const c = children[i], bx = x + i * (cw + g);
+    vline(s, xs[i], mid, cy - mid, { color: INK, w: 1 });
+    box(s, bx, cy, cw, ch, c.highlight ? { fill: P.tint, lw: 1.25 } : {});
+    await ring(s, c.icon, bx + 0.12, cy + 0.12, 0.46);
+    T(s, twoLine(c.title, c.text || "", { a: 11, b: 9 }), { x: bx + 0.66, y: cy + 0.06, w: cw - 0.74, h: 0.58 });
+    hline(s, bx + 0.12, cy + 0.7, cw - 0.24, { color: P.main, dash: "dash", w: 1 });
+    const its = c.items || [], ih = Math.min(0.45, (ch - 0.82) / Math.max(1, its.length)), i0 = cy + 0.76 + (ch - 0.82 - ih * its.length) / 2;
+    its.forEach((t, j) => { arrowMark(s, bx + 0.08, i0 + j * ih, ih, { w: 0.22, fontSize: 9 }); T(s, t, { x: bx + 0.32, y: i0 + j * ih, w: cw - 0.42, h: ih, fontSize: 9.5 }); });
+  }
+}
+
+// Cycle: 3-6 steps on a circle around a centre idea, joined by arrows (a loop that repeats: flywheel, review rhythm).
+// center: {title, text}; steps: [{icon, title, text}]
+async function cycle(s, { x, y, w, h }, { center, steps }) {
+  const n = steps.length, cx = x + w / 2, cy = y + h / 2, R = Math.min(h / 2 - 0.45, w / 2 - 1.9), d = 0.62, cd2 = Math.min(R * 1.05, 2.0);
+  s.addShape(pres.shapes.OVAL, { x: cx - cd2 / 2, y: cy - cd2 / 2, w: cd2, h: cd2, fill: { color: P.tint }, line: { color: P.main, width: 1 } });
+  T(s, twoLine(center.title, center.text || "", { a: 12, b: 9.5 }), { x: cx - cd2 * 0.4, y: cy - cd2 * 0.3, w: cd2 * 0.8, h: cd2 * 0.6, align: "center" });
+  const pts = steps.map((_, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return [cx + R * Math.cos(a), cy + R * Math.sin(a), a]; });
+  for (let i = 0; i < n; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % n], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), k = (d / 2 + 0.08) / L;
+    arrowLine(s, x1 + dx * k, y1 + dy * k, x2 - dx * k, y2 - dy * k);
+  }
+  for (let i = 0; i < n; i++) {
+    const [px, py, a] = pts[i], st = steps[i], right = Math.cos(a) > 0.2, leftSide = Math.cos(a) < -0.2, lw = 1.75;
+    await ring(s, st.icon, px - d / 2, py - d / 2, d, { fill: WHITE });
+    const tx = right ? px + d / 2 + 0.1 : leftSide ? px - d / 2 - 0.1 - lw : px + d / 2 + 0.1;
+    T(s, twoLine(st.title, st.text || "", { a: 11, b: 9 }), { x: tx, y: py - 0.4, w: lw, h: 0.8, align: leftSide ? "right" : "left" });
+  }
+}
+
 module.exports = {
   PALETTES, INK, WHITE, RULE, MUTED, L, tb, CONTENT,
   createDeck, palette: () => P,
@@ -973,4 +1077,6 @@ module.exports = {
   sideBySide, logicTree, iconList,
   // blocks (v3)
   iconGrid, stairs, photoPanel, logoWall, argumentList, house, heatmap, stackedBars, bubbleChart, slope,
+  // blocks (v4)
+  venn, milestones, statement, orgTree, cycle, arrowLine,
 };

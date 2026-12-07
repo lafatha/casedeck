@@ -7,7 +7,8 @@ A Claude Code skill that turns one chapter or section of a document into a few *
 - **Colour:** gradient header bars, black and white text, and one accent colour (red by default).
 - **Icons:** Tabler line icons on every item.
 - **Asks first:** before building, Claude asks one short set of questions (content basis, slide count, accent colour, how many images), and skips anything the request already answers.
-- **120 layout variants, 41 blocks:** `references/variants.md` has 120 slide recipes (V001-V120) grouped by content shape. Each one has weight ranges and "pulls" (flip, re-count, re-head, re-emphasise), so no two slides look the same. Consulting staples are built in: executive summary rows, the "house" framework, heatmaps, stacked columns, bubble and slope charts, maturity stairs, icon grids.
+- **170 layout variants, 46 blocks:** `references/variants.md` has 170 slide recipes (V001-V170) grouped by content shape. Each one has weight ranges and "pulls" (flip, re-count, re-head, re-emphasise), so no two slides look the same. Consulting staples are built in: executive summary rows, the "house" framework, heatmaps, stacked columns, bubble and slope charts, maturity stairs, icon grids, venn, milestones, statement slides, governance trees and cycles.
+- **Order from context, never the same twice:** `references/storylines.md` has 14 storyline patterns (proposal, diagnostic, business case, option selection, strategy, status update...) with variants. `scripts/plan_check.js` checks the plan for monotony (weight, direction, emphasis and density must alternate, one breathing slide per four) and rejects an order that repeats an earlier deck.
 - **Visual mix rules:** every deck of 5+ slides needs a chart, a real-asset slide, a generated visual and a tile grid, uses no block more than twice and at least four grid families.
 - **Centred layouts:** every block centres its content in its grid cell (`vstack`), so no card or box has text stuck to the top with an empty band below.
 - **Real assets:** real photos and screenshots (`photoPanel`) plus logo walls (`logoWall`), at least one real image per four slides. `get_asset.py` reads SVG directly and keeps the tile behind white logos.
@@ -75,8 +76,10 @@ These three slides are test content for the catalog (logos from Wikimedia Common
 |---|---|
 | `SKILL.md` | Rules and step-by-step workflow Claude follows |
 | `references/layouts.md` | Content shape -> blocks, grids, dials, remix rules, gallery index |
-| `references/variants.md` | 120 slide recipes (V001-V120) with ranges to pull each one |
-| `scripts/casedeck.js` | `createDeck`, 41 blocks, grid helpers, `vstack`, primitives, `svgAsset`, logos as icons |
+| `references/variants.md` | 170 slide recipes (V001-V170) with ranges to pull each one |
+| `references/storylines.md` | 14 storyline patterns picked from the context, with variants and rhythm rules |
+| `scripts/plan_check.js` | Plan linter: variety, rhythm, quotas, order versus earlier decks |
+| `scripts/casedeck.js` | `createDeck`, 46 blocks, grid helpers, `vstack`, primitives, `svgAsset`, logos as icons |
 | `scripts/get_asset.py` | Download an image, remove its background, trim it |
 | `scripts/lift_subject.swift` | macOS Vision subject-lift helper |
 | `scripts/setup.sh` | Dependency installer |
