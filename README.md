@@ -1,6 +1,6 @@
-# casedeck
+# Casedeck: a consulting-grade slide deck skill for Claude Code
 
-A Claude Code skill that turns one chapter or section of a document into a few **dense, minimalist, consulting-style PowerPoint slides**. It makes core slides only: no cover, agenda or thank-you slide.
+A Claude Code skill that turns a document section, or just a topic, into **dense, minimalist, consulting-style PowerPoint slides**. It asks first, shows a ghost deck for approval, finds real logos and photos, checks its own output, and makes core slides only: no cover, agenda or thank-you slide.
 
 - **Shapes:** square boxes. Circles are the only rounded shape.
 - **No slop:** no side stripes on cards, no shadows, no pills.
@@ -39,24 +39,58 @@ Then in Claude Code:
 
 ## Example
 
+### The prompt
+
 ```
-/casedeck 8 slides business transformation through SAP, consulting tone and style, purple accent
+/casedeck make a test deck, medical thing, needs illustration
 ```
 
-No source document was given here, so every number is an illustrative estimate for a fictional mid-size manufacturer, and each slide's source line says so. SAP is named, so Claude found its logo on Wikimedia Commons without being asked, removed the background, and placed it next to the SAP S/4HANA items on slides 3 and 6.
+### What happens before any slide is built
+
+**1. Intake.** Claude asks four quick questions, each with a recommended answer, and skips anything the prompt already settled:
+
+| Question | Answer given |
+|---|---|
+| Content basis | Medical topic with illustration (illustrative, no invented figures) |
+| Deck size | Standard, about 8 slides |
+| Look system | Health blue (`palette: { main: "0B6FB8" }`) |
+| Assets | Logos plus real photos and screenshots |
+
+**2. Ghost deck.** `plan_check.js --ghost` prints the governing question, the issue tree and every title in order. Claude shows it and waits for "Approve and build":
+
+```
+Question: How can a hospital catch heart-failure deterioration at home before it becomes a readmission?
+  [Why patients come back]
+   1. Readmissions start with warning signs nobody sees at home
+   2. Care thins out after discharge just as risk is highest
+  [How home monitoring works]
+   3. Four connected devices turn the living room into a daily check-up
+   4. Every reading lands in the same record the cardiology team already uses
+   5. Give one nurse team ownership of every alert, day and night
+  [What it takes to run safely]
+   6. Three questions show whether a ward is ready to start
+   7. Benefits outweigh the risks only when alert fatigue is managed
+   8. Review thresholds every month so the programme stays safe as it grows
+plan_check: standard mode, 8 slides, storyline SL09-B, 4 grid families, 5 heading styles, 5 staples
+plan ok
+```
+
+**3. Assets and QA.** Claude found the Withings, Omron, Apple, Philips and Epic logos and three device photos on Wikimedia Commons without being asked, cached them for later decks, drew the medical figure as an SVG in the palette, and ran `qa.js` (0 errors) before rendering.
+
+### The deck
 
 | | |
 |---|---|
-| ![Slide 1: case for change, number band and problem tree](examples/sap-transformation/slide-1.png) | ![Slide 2: value at stake, profit bridge and value levers](examples/sap-transformation/slide-2.png) |
-| **1. Case for change:** gradient number band and problem tree | **2. Value at stake:** operating profit bridge and value levers |
-| ![Slide 3: today vs target, with the SAP logo](examples/sap-transformation/slide-3.png) | ![Slide 4: three migration paths compared](examples/sap-transformation/slide-4.png) |
-| **3. Ambition:** principles strip, today vs target, SAP logo next to its item | **4. Migration paths:** three options across four bands, plus a recommendation |
-| ![Slide 5: roadmap over seven quarters](examples/sap-transformation/slide-5.png) | ![Slide 6: clean core architecture and readiness](examples/sap-transformation/slide-6.png) |
-| **5. Roadmap:** timeline over seven quarters and the checkpoints between waves | **6. Clean core:** architecture layers, readiness checklist, actions to close gaps |
-| ![Slide 7: user groups by impact and readiness](examples/sap-transformation/slide-7.png) | ![Slide 8: value tracking and governance](examples/sap-transformation/slide-8.png) |
-| **7. Adoption:** 2x2 of user groups and the change journey | **8. Value tracking:** today vs target bars and governance rhythm |
+| ![Slide 1: generated medical figure with four warning signs](examples/heart-monitoring/slide-1.png) | ![Slide 2: heatmap of care after discharge](examples/heart-monitoring/slide-2.png) |
+| **1. The problem:** generated medical illustration with numbered signs, icon list | **2. The gap:** heatmap of care intensity from ward to month two |
+| ![Slide 3: device logos and a pulse oximeter photo](examples/heart-monitoring/slide-3.png) | ![Slide 4: hub and spoke around the electronic record](examples/heart-monitoring/slide-4.png) |
+| **3. Parts:** logo wall of device brands plus a real photo | **4. Flow:** hub and spoke around the record, Philips mark on its spoke, Epic logo in the foot |
+| ![Slide 5: statement with a ward monitor photo](examples/heart-monitoring/slide-5.png) | ![Slide 6: three readiness questions and a verdict strip](examples/heart-monitoring/slide-6.png) |
+| **5. Example:** gradient statement with two alert levels, ward monitor photo | **6. Readiness:** question grid with paragraph answers and a go or no-go strip |
+| ![Slide 7: gains and risks with a verdict](examples/heart-monitoring/slide-7.png) | ![Slide 8: monthly review cycle and editorial columns](examples/heart-monitoring/slide-8.png) |
+| **7. Trade-offs:** pros and cons with a verdict | **8. Tips:** monthly review cycle and two editorial columns |
 
-Each slide uses a different main block and grid, and the deck mixes five heading styles (gradient, tint, line, ink, none).
+Every slide has a different main block, the titles alone read as the argument, and each source line says the content is illustrative, not patient or trial data. Speaker notes are on every slide.
 
 ### Logos as icons and generated visuals
 

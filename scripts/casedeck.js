@@ -37,6 +37,7 @@ const resolveIcon = (I) => (typeof I === "string" ? tb[I] || (() => { throw new 
 const iconMarkup = (I, px, c) => renderToStaticMarkup(React.createElement(resolveIcon(I), { size: px, color: "#" + c })).replace(/currentColor/g, "#" + c);
 const toData = async (svg) => "image/png;base64," + (await sharp(Buffer.from(svg)).png().toBuffer()).toString("base64");
 async function iconPng(I, c = INK) {
+  if (!I) throw new Error("Missing icon: every item needs an icon (rule 7), a Tabler name such as \"TbTarget\" or a logo PNG path");
   const k = (typeof I === "string" ? I : I.name) + c;
   return cache[k] || (cache[k] = await toData(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">${iconMarkup(I, 256, c)}</svg>`));
 }

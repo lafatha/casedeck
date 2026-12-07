@@ -79,7 +79,8 @@ const overlapArea = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.
     const boxes = all.filter((s) => s.kind === "sp" && s.geom === "rect" && !s.text && s.h >= 0.9 && s.w >= 0.9 && s.y >= CT - 0.05);
     for (const b of boxes) {
       // content flush with the box top (a head band, a corner number, a quote mark) is a header, not the body
-      const kids = all.filter((s) => s !== b && !s.line && inside(s, b) && (s.text || s.kind === "pic") && s.w < b.w * 0.98 && s.y - b.y > 0.1);
+      const kids = all.filter((s) => s !== b && !s.line && inside(s, b) && (s.text || s.kind === "pic") && s.w < b.w * 0.98 && s.y - b.y > 0.1 && !(s.kind === "pic" && s.w < 0.45 && s.h < 0.45 && !s.text));
+      // (small corner icons are decoration, not the body)
       if (kids.length < 2) continue;
       const tops = kids.map((s) => (s.text && s.anchor === "ctr" ? s.y + Math.max(0, (s.h - estH(s)) / 2) : s.y));
       const bots = kids.map((s, i) => (s.text ? (s.anchor === "ctr" ? tops[i] + Math.min(s.h, estH(s)) : s.y + Math.min(s.h, estH(s))) : s.y + s.h));
