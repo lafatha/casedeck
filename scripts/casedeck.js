@@ -7,6 +7,7 @@
 //   await deck.save("out.pptx");
 // All coordinates are inches on a 13.333 x 7.5 canvas. Content area: x 0.55-12.78, y 1.58-6.55. Bottom-left (y 6.8) is reserved for the source line only.
 
+const fs = require("fs");
 const pptxgen = require("pptxgenjs");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
@@ -24,6 +25,9 @@ const PALETTES = {
 };
 const INK = "111111", WHITE = "FFFFFF", RULE = "BDBDBD", MUTED = "4D4D4D";
 let P = PALETTES.red; // active palette
+// Deck-wide style ("style DNA"). Defaults are the casedeck look; change them ONLY when the user asks (their brand, template or saved profile).
+// icons: "ring" (outlined circle) | "solid" (filled circle, white icon) | "bare" (icon only) ; fill: "grad" | "flat" (solid accent instead of gradient)
+let FONT = "Arial", STYLE = { icons: "ring", fill: "grad" };
 let pres = null;
 const L = { left: 0.55, right: 12.78, width: 12.23 };
 
@@ -49,7 +53,7 @@ const clean = (t) => String(t).replace(/[\u2014\u2013\u2012\u2212]/g, "-").repla
 const cleanRuns = (text) => Array.isArray(text)
   ? text.map((r) => ({ text: clean(r.text), options: Object.assign({}, r.options, r.options && r.options.fontSize ? { fontSize: Math.max(MIN_PT, r.options.fontSize) } : {}) }))
   : clean(text);
-const T = (s, text, o = {}) => s.addText(cleanRuns(text), Object.assign({ margin: 0, isTextBox: true, fontFace: "Arial", fontSize: 10, color: INK, valign: "middle" }, o,
+const T = (s, text, o = {}) => s.addText(cleanRuns(text), Object.assign({ margin: 0, isTextBox: true, fontFace: FONT, fontSize: 10, color: INK, valign: "middle" }, o,
   { fontSize: Math.max(MIN_PT, o.fontSize || 10) }));
 // Small arrow marker: "->" where it reads well, "|>" (bold, accent) where "->" would look too small.
 const arrowMark = (s, x, y, h, o = {}) => T(s, o.text || "|>", { x, y, w: o.w || 0.3, h, fontSize: o.fontSize || 11, bold: true, color: o.color || P.main, align: "center" });
@@ -66,14 +70,20 @@ const icon = async (s, I, x, y, k = 0.2, c = INK) => {
   if (m.width / m.height > 1.8 && !wideWarned.has(I)) { wideWarned.add(I); console.warn(`casedeck: wide logo in an icon slot (${I}); it renders tiny. Use the square mark/symbol file for icons, and the full wordmark in logoWall, assetStrip or picture.`); }
   return picture(s, { x, y, w: k, h: k }, I, { alt: "logo" });
 };
-async function grad(s, x, y, w, h) { s.addImage({ data: await gradPng(w, h), x, y, w, h }); }
+async function grad(s, x, y, w, h) {
+  if (STYLE.fill === "flat") return s.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: P.main }, line: { type: "none" } });
+  s.addImage({ data: await gradPng(w, h), x, y, w, h });
+}
 async function header(s, { x, y, w, h = 0.32 }, label, o = {}) {
   await grad(s, x, y, w, h);
   if (label) T(s, label, { x: x + 0.15, y, w: w - 0.3, h, fontSize: o.fontSize || 12, bold: true, color: WHITE, align: o.align || "left" });
 }
 async function ring(s, I, x, y, d, o = {}) {
-  s.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color: o.fill || WHITE }, line: { color: P.main, width: 1 } });
-  const k = d * (isLogo(I) ? 0.68 : 0.55); await icon(s, I, x + (d - k) / 2, y + (d - k) / 2, k);
+  const logo = isLogo(I), mode = STYLE.icons;
+  if (mode === "bare" && !logo) { const k = d * 0.62; return icon(s, I, x + (d - k) / 2, y + (d - k) / 2, k, P.main); }
+  const solid = mode === "solid" && !logo;
+  s.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color: solid ? P.main : o.fill || WHITE }, line: { color: P.main, width: 1 } });
+  const k = d * (logo ? 0.68 : 0.55); await icon(s, I, x + (d - k) / 2, y + (d - k) / 2, k, solid ? WHITE : INK);
 }
 function numSquare(s, label, x, y, d) {
   s.addShape(pres.shapes.RECTANGLE, { x, y, w: d, h: d, fill: { color: P.main }, line: { type: "none" } });
@@ -102,34 +112,59 @@ async function vstack(s, { x, y, w, h }, parts, { gap = 0.06, align = "center", 
 const twoLine = (a, b, o = {}) => [{ text: a, options: { bold: true, fontSize: o.a || 11, breakLine: true } }, { text: b, options: { fontSize: o.b || 9, italic: !!o.italic } }];
 
 // ---------------------------------------------------------------- deck
-function createDeck({ title = "Deck", total = 4, palette = "red" } = {}) {
-  P = typeof palette === "string" ? PALETTES[palette] : palette;
+// Blend a hex colour toward white (t > 0) or black (t < 0); used to derive a full palette from one brand colour.
+const mix = (hex, t) => { const n = parseInt(hex, 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(t >= 0 ? v + (255 - v) * t : v * (1 + t))); return c.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase(); };
+const fullPalette = (p) => ({ main: p.main, light: p.light || mix(p.main, 0.18), deep: p.deep || mix(p.main, -0.45), tint: p.tint || mix(p.main, 0.9) });
+
+// createDeck options beyond title/total/palette (all optional, use them only when the user asks):
+//   brand:   output of scripts/template_extract.py ({palette: {main, ...}, font}) - client template colours and font
+//   style:   {icons: "ring"|"solid"|"bare", fill: "grad"|"flat", font} - a saved or requested style profile
+//   tracker: ["Context", "Diagnosis", "Plan"] - chapter tracker top-right (long decks, when the user wants it)
+function createDeck({ title = "Deck", total = 4, palette = "red", brand, style = {}, tracker } = {}) {
+  P = fullPalette(brand && brand.palette ? brand.palette : typeof palette === "string" ? PALETTES[palette] : palette);
+  FONT = (brand && brand.font) || style.font || "Arial";
+  STYLE = { icons: style.icons || "ring", fill: style.fill || "grad" };
   pres = new pptxgen();
   pres.layout = "LAYOUT_WIDE";
-  pres.theme = { headFontFace: "Arial", bodyFontFace: "Arial" };
+  pres.theme = { headFontFace: FONT, bodyFontFace: FONT };
   pres.title = title;
   pres.defineSlideMaster({
     title: "CASE", background: { color: WHITE },
     objects: [
-      { placeholder: { options: { name: "title", type: "title", x: 0.55, y: 0.55, w: 12.23, h: 0.4, fontSize: 20, bold: true, color: INK, align: "left", valign: "middle", margin: 0 }, text: "" } },
-      { placeholder: { options: { name: "body", type: "body", x: 0.55, y: 0.97, w: 12.23, h: 0.36, fontSize: 16, color: INK, align: "left", valign: "middle", margin: 0 }, text: "" } },
+      { placeholder: { options: { name: "title", type: "title", x: 0.55, y: 0.55, w: 12.23, h: 0.4, fontSize: 20, bold: true, color: INK, fontFace: FONT, align: "left", valign: "middle", margin: 0 }, text: "" } },
+      { placeholder: { options: { name: "body", type: "body", x: 0.55, y: 0.97, w: 12.23, h: 0.36, fontSize: 16, color: INK, fontFace: FONT, align: "left", valign: "middle", margin: 0 }, text: "" } },
       { line: { x: 0.55, y: 1.4, w: 12.23, h: 0, line: { color: P.main, width: 1.5 } } },
     ],
   });
   let n = 0;
   return {
     pres,
-    slide({ title: t, subtitle = "", source = "", section }) {
+    // notes: speaker notes (narrative for the presenter); footnotes: ["text", ...] numbered into the source line (mark them in the
+    // slide text with cd.sup(1)); chapter: name in the tracker; appendix: true puts the slide in an "Appendix" section.
+    slide({ title: t, subtitle = "", source = "", section, notes, footnotes = [], chapter, appendix = false }) {
       n += 1;
-      pres.addSection({ title: section || `Slide ${n}` });
-      const s = pres.addSlide({ masterName: "CASE", sectionTitle: section || `Slide ${n}` });
+      const sec = appendix ? "Appendix" : section || `Slide ${n}`;
+      pres.addSection({ title: sec });
+      const s = pres.addSlide({ masterName: "CASE", sectionTitle: sec });
       s.addText(t, { placeholder: "title" });
       if (subtitle) s.addText(subtitle, { placeholder: "body" });
-      // bottom-left holds ONLY the source line; page number sits bottom-right
-      if (source) T(s, source, { x: 0.55, y: 6.8, w: 11.0, h: 0.3, fontSize: 9.5, color: MUTED });
+      if (tracker && chapter) {
+        const cw = Math.min(1.7, 6.0 / tracker.length), x0 = 12.78 - cw * tracker.length;
+        tracker.forEach((c, i) => {
+          const on = c === chapter;
+          box(s, x0 + i * cw, 0.18, cw - 0.04, 0.24, on ? { fill: P.main, noLine: true } : { fill: P.tint, noLine: true });
+          T(s, c, { x: x0 + i * cw, y: 0.18, w: cw - 0.04, h: 0.24, fontSize: 9, bold: on, color: on ? WHITE : INK, align: "center" });
+        });
+      }
+      // bottom-left holds ONLY the source line (footnotes join it); page number sits bottom-right
+      const src = [footnotes.map((f, i) => `${i + 1}) ${f}`).join("  "), source].filter(Boolean).join("  ");
+      if (src) T(s, src, { x: 0.55, y: 6.76, w: 11.0, h: 0.4, fontSize: 9, color: MUTED, valign: "top" });
       T(s, `${n} / ${total}`, { x: 11.78, y: 6.8, w: 1.0, h: 0.3, fontSize: 10, bold: true, align: "right" });
+      if (notes) s.addNotes(notes);
       return s;
     },
+    // --only previews: count a slide without building it, so the next slide keeps its real page number
+    skip() { n += 1; },
     async save(file) {
       await pres.writeFile({ fileName: file });
       await applyThemeColors(file);
@@ -139,15 +174,32 @@ function createDeck({ title = "Deck", total = 4, palette = "red" } = {}) {
 }
 
 async function applyThemeColors(file) {
-  const fs = require("fs");
+  // fs is required at the top of the file
   const zip = await JSZip.loadAsync(fs.readFileSync(file));
   const scheme = `<a:clrScheme name="Casedeck"><a:dk1><a:srgbClr val="${INK}"/></a:dk1><a:lt1><a:srgbClr val="${WHITE}"/></a:lt1><a:dk2><a:srgbClr val="${P.deep}"/></a:dk2><a:lt2><a:srgbClr val="${P.tint}"/></a:lt2><a:accent1><a:srgbClr val="${P.main}"/></a:accent1><a:accent2><a:srgbClr val="${P.light}"/></a:accent2><a:accent3><a:srgbClr val="${P.deep}"/></a:accent3><a:accent4><a:srgbClr val="${MUTED}"/></a:accent4><a:accent5><a:srgbClr val="8C8C8C"/></a:accent5><a:accent6><a:srgbClr val="${RULE}"/></a:accent6><a:hlink><a:srgbClr val="${P.main}"/></a:hlink><a:folHlink><a:srgbClr val="${P.deep}"/></a:folHlink></a:clrScheme>`;
   for (const name of Object.keys(zip.files).filter((f) => /^ppt\/theme\/theme\d+\.xml$/.test(f))) {
     const xml = await zip.file(name).async("string");
     zip.file(name, xml.replace(/<a:clrScheme[\s\S]*?<\/a:clrScheme>/, scheme));
   }
-  fs.writeFileSync(file, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
+  // rebuild without folder entries: some cloud services refuse to open or co-edit files that contain them
+  const clean = new JSZip();
+  for (const [name, f] of Object.entries(zip.files)) if (!f.dir) clean.file(name, await f.async("uint8array"), { createFolders: false });
+  fs.writeFileSync(file, await clean.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
 }
+
+// ---------------------------------------------------------------- data, numbers, footnotes
+// Read a table from .xlsx / .xls / .csv into rows of objects (first row = headers), so chart numbers come from the user's file.
+function readData(file, { sheet } = {}) {
+  const XLSX = require("xlsx"), wb = XLSX.readFile(file), ws = wb.Sheets[sheet || wb.SheetNames[0]];
+  if (!ws) throw new Error(`Sheet not found: ${sheet}. Sheets: ${wb.SheetNames.join(", ")}`);
+  return XLSX.utils.sheet_to_json(ws, { defval: null });
+}
+// One number style for the whole deck. lang "id" -> 1.234,5 ; "en" -> 1,234.5. prefix "Rp", suffix "%" or " bn".
+function numFmt(v, { lang = "en", decimals = 0, prefix = "", suffix = "" } = {}) {
+  return prefix + Number(v).toLocaleString(lang === "id" ? "id-ID" : "en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix;
+}
+// Footnote marker inside a text run array: T(s, [{ text: "Savings 5%" }, cd.sup(1)], ...)
+const sup = (t, o = {}) => ({ text: String(t), options: Object.assign({ superscript: true }, o) });
 
 // ================================================================ BLOCKS
 // Every block takes (slide, rect {x,y,w,h}, data). Keep text short: blocks do not auto-shrink.
@@ -554,7 +606,7 @@ async function quadrant(s, { x, y, w, h }, { xAxis, yAxis, quads, xLow = "Rendah
   s.addShape(pres.shapes.LINE, { x: gx, y: y + gh + 0.08, w: gw, h: 0, line: { color: INK, width: 1, endArrowType: "triangle" } });
   T(s, yAxis, { x: x + 0.15 - gh / 2, y: y + gh / 2 - 0.13, w: gh, h: 0.26, rotate: 270, fontSize: 10, bold: true, align: "center" });
   T(s, yHigh, { x, y, w: 0.32, h: 0.4, fontSize: 9, rotate: 270, align: "center" });
-  T(s, xAxis, { x: gx, y: y + gh + 0.12, w: gw, h: 0.28, fontSize: 10, bold: true, align: "center" });
+  T(s, xAxis, { x: gx + 1.3, y: y + gh + 0.12, w: gw - 2.6, h: 0.28, fontSize: 10, bold: true, align: "center" });
   T(s, xLow, { x: gx, y: y + gh + 0.12, w: 1.2, h: 0.28, fontSize: 9 });
   T(s, xHigh, { x: gx + gw - 1.4, y: y + gh + 0.12, w: 1.2, h: 0.28, fontSize: 9, align: "right" });
   for (let i = 0; i < 4; i++) {
@@ -901,7 +953,8 @@ async function heatmap(s, { x, y, w, h }, { title, head = "none", cols: hd, rows
 async function stackedBars(s, { x, y, w, h }, { title, head = "grad", series, items, percent = true, note, unit = "%" }) {
   const top = y + (await blockHead(s, { x, y, w }, title, head)), noteH = note ? 0.3 : 0, legH = 0.3, labH = 0.42, totH = percent ? 0 : 0.26;
   const fills = [P.deep, P.main, P.tint, WHITE], fg = [WHITE, WHITE, INK, INK];
-  let lx = x; series.forEach((sr, k) => { box(s, lx, top + 0.08, 0.16, 0.16, k === 3 ? { line: INK, lw: 0.75 } : { fill: fills[k], noLine: true }); T(s, sr, { x: lx + 0.22, y: top, w: 1.7, h: legH, fontSize: 9 }); lx += 1.95; });
+  const step = Math.min(1.95, w / series.length); let lx = x; // legend stays inside the block width
+  series.forEach((sr, k) => { box(s, lx, top + 0.08, 0.16, 0.16, k === 3 ? { line: INK, lw: 0.75 } : { fill: fills[k], noLine: true }); T(s, sr, { x: lx + 0.22, y: top, w: step - 0.27, h: legH, fontSize: 9 }); lx += step; });
   const base = y + h - noteH - labH, ah = base - top - legH - 0.1 - totH, n = items.length, cw = w / n, bw = Math.min(1.1, cw * 0.58);
   const M = percent ? 100 : Math.max(...items.map((it) => it.values.reduce((a, b) => a + b, 0)));
   hline(s, x, base, w, { color: INK, w: 1 });
@@ -926,7 +979,7 @@ async function bubbleChart(s, { x, y, w, h }, { title, head = "none", xAxis, yAx
   s.addShape(pres.shapes.LINE, { x: x + 0.38, y: gy, w: 0, h: gh, line: { color: INK, width: 1, beginArrowType: "triangle" } });
   s.addShape(pres.shapes.LINE, { x: gx, y: gy + gh + 0.08, w: gw, h: 0, line: { color: INK, width: 1, endArrowType: "triangle" } });
   T(s, yAxis, { x: x + 0.15 - gh / 2, y: gy + gh / 2 - 0.13, w: gh, h: 0.26, rotate: 270, fontSize: 10, bold: true, align: "center" });
-  T(s, xAxis, { x: gx, y: gy + gh + 0.12, w: gw, h: 0.28, fontSize: 10, bold: true, align: "center" });
+  T(s, xAxis, { x: gx + 1.3, y: gy + gh + 0.12, w: gw - 2.6, h: 0.28, fontSize: 10, bold: true, align: "center" });
   T(s, xLow, { x: gx, y: gy + gh + 0.12, w: 1.2, h: 0.28, fontSize: 9 }); T(s, xHigh, { x: gx + gw - 1.2, y: gy + gh + 0.12, w: 1.2, h: 0.28, fontSize: 9, align: "right" });
   T(s, yHigh, { x, y: gy, w: 0.32, h: 0.5, fontSize: 9, rotate: 270, align: "center" }); T(s, yLow, { x, y: gy + gh - 0.5, w: 0.32, h: 0.5, fontSize: 9, rotate: 270, align: "center" });
   vline(s, gx + gw / 2, gy, gh, { dash: "dash" }); hline(s, gx, gy + gh / 2, gw, { dash: "dash" });
@@ -936,7 +989,7 @@ async function bubbleChart(s, { x, y, w, h }, { title, head = "none", xAxis, yAx
     const d = Math.max(0.3, dMax * Math.sqrt(it.size / M)), cx = gx + 0.2 + it.x * (gw - 0.4), cy = gy + 0.2 + (1 - it.y) * (gh - 0.4);
     s.addShape(pres.shapes.OVAL, { x: cx - d / 2, y: cy - d / 2, w: d, h: d, fill: { color: it.highlight ? P.main : P.tint }, line: { color: P.main, width: 1 } });
     const right = it.x < 0.7;
-    T(s, it.label, { x: right ? cx + d / 2 + 0.06 : cx - d / 2 - 1.86, y: cy - 0.2, w: 1.8, h: 0.4, fontSize: 9.5, bold: !!it.highlight, align: right ? "left" : "right" });
+    T(s, it.label, { x: right ? cx + d / 2 + 0.06 : cx - d / 2 - 1.56, y: cy - 0.2, w: 1.5, h: 0.4, fontSize: 9.5, bold: !!it.highlight, align: right ? "left" : "right" });
   }
 }
 
@@ -1081,6 +1134,8 @@ module.exports = {
   venn, milestones, statement, orgTree, cycle, arrowLine,
   // blocks (v5)
   driverTree, marimekko, dumbbell, annotatedPicture, prosCons, fourBox, spectrum, textColumns, questionGrid, zigzag,
+  // v6: editable charts, data, numbers, footnotes
+  nativeChart, readData, numFmt, sup, fullPalette, saveProfile, loadProfile, listProfiles,
 };
 
 // ================================================================ V5: NEW STRUCTURES (so slides differ in build, not only in skin)
@@ -1112,7 +1167,8 @@ async function driverTree(s, { x, y, w, h }, { root, children }) {
 async function marimekko(s, { x, y, w, h }, { title, head = "none", series, items, note }) {
   const top = y + (await blockHead(s, { x, y, w }, title, head)), legH = 0.3, labH = 0.46, noteH = note ? 0.3 : 0;
   const fills = [P.deep, P.main, P.tint, WHITE], fg = [WHITE, WHITE, INK, INK];
-  let lx = x; series.forEach((sr, k) => { box(s, lx, top + 0.08, 0.16, 0.16, k === 3 ? { line: INK, lw: 0.75 } : { fill: fills[k], noLine: true }); T(s, sr, { x: lx + 0.22, y: top, w: 1.7, h: legH, fontSize: 9 }); lx += 1.95; });
+  const step = Math.min(1.95, w / series.length); let lx = x; // legend stays inside the block width
+  series.forEach((sr, k) => { box(s, lx, top + 0.08, 0.16, 0.16, k === 3 ? { line: INK, lw: 0.75 } : { fill: fills[k], noLine: true }); T(s, sr, { x: lx + 0.22, y: top, w: step - 0.27, h: legH, fontSize: 9 }); lx += step; });
   const gy = top + legH + 0.08, gh = y + h - noteH - labH - gy, tot = items.reduce((a, it) => a + it.values.reduce((p, q) => p + q, 0), 0);
   let cx = x;
   for (const it of items) {
@@ -1128,7 +1184,7 @@ async function marimekko(s, { x, y, w, h }, { title, head = "none", series, item
 // rows: [{icon, label, a, b, aText, bText, gap}]; legend: [labelA, labelB]
 async function dumbbell(s, { x, y, w, h }, { title, head = "none", legend = ["Before", "After"], rows: rs, min = 0, max, labelW: lw0 = 2.6 }) {
   const labelW = Math.min(lw0, w * 0.3), top = y + (await blockHead(s, { x, y, w }, title, head)), gx = x + labelW, gw = w - labelW - (rs.some((r) => r.gap) ? 0.9 : 0.1), M = max || Math.max(...rs.flatMap((r) => [r.a, r.b]));
-  const X = (v) => gx + 0.3 + ((gw - 0.6) * (v - min)) / (M - min || 1);
+  const X = (v) => gx + 0.3 + ((gw - 1.2) * (v - min)) / (M - min || 1); // room for the value label right of the dot
   s.addShape(pres.shapes.OVAL, { x: gx, y: top + 0.08, w: 0.16, h: 0.16, fill: { color: WHITE }, line: { color: P.main, width: 1.5 } }); T(s, legend[0], { x: gx + 0.22, y: top, w: 1.6, h: 0.3, fontSize: 9 });
   s.addShape(pres.shapes.OVAL, { x: gx + 1.9, y: top + 0.08, w: 0.16, h: 0.16, fill: { color: P.main }, line: { color: P.main, width: 1.5 } }); T(s, legend[1], { x: gx + 2.12, y: top, w: 1.6, h: 0.3, fontSize: 9 });
   const r0 = top + 0.4, rh = (y + h - r0) / rs.length;
@@ -1270,3 +1326,51 @@ async function zigzag(s, { x, y, w, h }, { steps }) {
     T(s, twoLine(st.title, st.text || "", { a: 11, b: 9.5 }), { x: left ? bx + 0.14 : bx + 0.52, y: cy - bh / 2, w: bw - 0.66, h: bh, align: left ? "right" : "left", color: hi ? WHITE : INK });
   }
 }
+
+// ================================================================ V6: NATIVE (EDITABLE) CHARTS
+// A real PowerPoint chart: the client can open "Edit data" and change the numbers. Styled to the deck: palette colours,
+// deck font, no gridlines, no shadows, data labels on. Use it whenever the deck will be reused or edited by the client.
+// type: "col" | "bar" (horizontal) | "line" | "area" | "stacked" | "stacked100"
+// categories: [...]; series: [{name, values: [...]}]; highlight: category index to colour in accent (single series col/bar only)
+async function nativeChart(s, { x, y, w, h }, { title, head = "none", type = "col", categories, series, highlight = -1, valueFormat = "#,##0", labels = true, note, legend }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), noteH = note ? 0.3 : 0, ch = y + h - top - noteH;
+  const isBar = ["col", "bar", "stacked", "stacked100"].includes(type), stacked = type === "stacked" || type === "stacked100";
+  let data = series.map((sr) => ({ name: sr.name, labels: categories, values: sr.values })), colors = [P.main, P.deep, P.tint, INK];
+  let grouping = type === "stacked100" ? "percentStacked" : stacked ? "stacked" : "clustered", fmt = valueFormat, showLegend = legend ?? series.length > 1;
+  if (isBar && !stacked && series.length === 1 && highlight >= 0) {
+    // highlight trick: two stacked series, the highlighted category in accent, the rest in tint; zero labels hidden
+    const v = series[0].values;
+    data = [{ name: series[0].name, labels: categories, values: v.map((q, i) => (i === highlight ? 0 : q)) }, { name: series[0].name + " ", labels: categories, values: v.map((q, i) => (i === highlight ? q : 0)) }];
+    colors = [P.tint, P.main]; grouping = "stacked"; fmt = `${valueFormat};-${valueFormat};;`; showLegend = false;
+  }
+  const t = isBar ? pres.charts.BAR : type === "line" ? pres.charts.LINE : pres.charts.AREA;
+  s.addChart(t, data, {
+    x, y: top, w, h: ch, barDir: type === "bar" ? "bar" : "col", barGrouping: grouping, barGapWidthPct: 55, chartColors: colors,
+    catAxisLabelFontFace: FONT, catAxisLabelFontSize: 10, catAxisLabelColor: INK, catAxisLineShow: true, catAxisLineColor: INK,
+    valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" },
+    showValue: labels, dataLabelFontFace: FONT, dataLabelFontSize: 9, dataLabelColor: stacked ? WHITE : INK, dataLabelFontBold: true,
+    dataLabelPosition: stacked || grouping === "stacked" ? "ctr" : type === "line" ? "t" : "outEnd", dataLabelFormatCode: fmt,
+    showLegend, legendPos: "t", legendFontFace: FONT, legendFontSize: 9,
+    lineSize: 2, lineDataSymbol: "circle", lineDataSymbolSize: 7, border: { pt: 0, color: WHITE },
+  });
+  if (note) T(s, note, { x, y: y + h - noteH, w, h: noteH, fontSize: 9, italic: true });
+}
+
+// ================================================================ STYLE PROFILES (saved only when the user asks)
+// A profile is {palette, style: {icons, fill, font}, brand} stored in ~/.cache/casedeck/profiles/<name>.json, outside the skill.
+// Use: const prof = cd.loadProfile("acme"); cd.createDeck({ title, total, ...prof });
+const PROFILE_DIR = () => require("path").join(process.env.CASEDECK_DEPS || require("path").join(require("os").homedir(), ".cache", "casedeck"), "profiles");
+const slugName = (n) => String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function saveProfile(name, { palette, style, brand } = {}) {
+  const dir = PROFILE_DIR(); fs.mkdirSync(dir, { recursive: true });
+  const f = require("path").join(dir, slugName(name) + ".json");
+  fs.writeFileSync(f, JSON.stringify({ name, palette, style, brand, saved: new Date().toISOString().slice(0, 10) }, null, 1));
+  return f;
+}
+function loadProfile(name) {
+  const f = require("path").join(PROFILE_DIR(), slugName(name) + ".json");
+  if (!fs.existsSync(f)) throw new Error(`No style profile "${name}". Saved: ${listProfiles().join(", ") || "none"}`);
+  const { palette, style, brand } = JSON.parse(fs.readFileSync(f, "utf8"));
+  return Object.fromEntries(Object.entries({ palette, style, brand }).filter(([, v]) => v != null));
+}
+function listProfiles() { const d = PROFILE_DIR(); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : []; }

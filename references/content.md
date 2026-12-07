@@ -59,3 +59,8 @@ Add these to each slide in `plan.json`:
 - `pattern`: one of the pattern IDs in section 2
 - `items`: the number of main items on the slide
 - `length`: `micro` | `line` | `paragraph`
+- `title`: the actual title text, written as a conclusion (plan_check rejects topic labels and titles under five words without a number)
+- `branch`: the issue-tree branch this slide answers (see `references/storylines.md` section 0)
+- `appendix`: `true` for backup slides after the story (full mode, or when the user asked: set `"appendixAsked": true` at the top)
+
+At the top of the plan: `mode` (quick, standard, full), `question` (the governing question) and `tree` (2-4 branches).

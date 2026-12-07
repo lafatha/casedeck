@@ -6,7 +6,12 @@ A Claude Code skill that turns one chapter or section of a document into a few *
 - **No slop:** no side stripes on cards, no shadows, no pills.
 - **Colour:** gradient header bars, black and white text, and one accent colour (red by default).
 - **Icons:** Tabler line icons on every item.
-- **Asks first:** before building, Claude asks one short set of questions (content basis, slide count, accent colour, how many images), and skips anything the request already answers.
+- **Asks first, then shows a ghost deck:** a two-round intake (content basis incl. research mode, deck size quick/standard/full, look system, assets; then notes, data file, appendix, tracker, profile only when relevant). Before building, Claude shows the governing question, the issue tree and every slide title in order, and waits for approval.
+- **Story logic is checked:** titles must be conclusions, not topics; every slide answers a branch of the issue tree, and every branch gets a slide.
+- **PPTX only, editable:** `nativeChart` makes real PowerPoint charts the client can edit, fed straight from Excel or CSV (`readData`). Speaker notes, footnotes, appendix slides and an optional chapter tracker are built in.
+- **Your look when you want it:** `template_extract.py` takes a client template's colours, font and logo; style DNA (`icons`: ring, solid, bare; `fill`: gradient or flat) and saved profiles change the feel. Without a request, the casedeck default applies.
+- **Automatic QA and snapshot tests:** `qa.js` checks every built deck (fonts, dashes, acronyms, banned shapes, overflow, overlaps, centring, empty bands, missing logos); `tests/run.sh` renders all blocks and pixel-compares them with a baseline after every library change.
+- **Asset cache:** downloaded logos are cached by URL and by brand (`logo_cache.py`), and `references/assets.md` lists the verified places to find logos and product screenshots.
 - **220 layout variants, 56 blocks:** `references/variants.md` has 220 slide recipes (V001-V220) grouped by content shape. Each one has weight ranges and "pulls" (flip, re-count, re-head, re-emphasise), so no two slides look the same. Consulting staples are built in: executive summary rows, the "house" framework, heatmaps, stacked columns, bubble and slope charts, maturity stairs, icon grids, venn, milestones, statement slides, governance trees, cycles, value driver trees, marimekko, dumbbell charts, annotated screenshots, pros and cons, four boxes, spectrums, editorial text columns, question grids and zigzag steps.
 - **Content varies, not only layout:** `references/content.md` rotates title forms, item patterns, item counts and text length, and the plan checker enforces it.
 - **Order from context, never the same twice:** `references/storylines.md` has 14 storyline patterns (proposal, diagnostic, business case, option selection, strategy, status update...) with variants. `scripts/plan_check.js` checks the plan for monotony (weight, direction, emphasis and density must alternate, one breathing slide per four) and rejects an order that repeats an earlier deck.
@@ -64,7 +69,7 @@ These three slides are test content for the catalog (logos from Wikimedia Common
 
 ## Requirements
 
-- **Node.js 18+.** `setup.sh` installs pptxgenjs, react, react-icons, sharp and jszip outside the skill folder.
+- **Node.js 18+.** `setup.sh` installs pptxgenjs, react, react-icons, sharp, jszip and xlsx outside the skill folder.
 - **Python 3 with Pillow,** for `get_asset.py`. `rembg` is optional.
 - **A renderer for visual checks:**
   - Keynote (macOS), or
@@ -80,13 +85,19 @@ These three slides are test content for the catalog (logos from Wikimedia Common
 | `references/variants.md` | 220 slide recipes (V001-V220) with ranges to pull each one |
 | `references/content.md` | Title forms, item patterns, counts and lengths to rotate |
 | `references/storylines.md` | 14 storyline patterns picked from the context, with variants and rhythm rules |
-| `scripts/plan_check.js` | Plan linter: variety, rhythm, quotas, order versus earlier decks |
-| `scripts/casedeck.js` | `createDeck`, 56 blocks, grid helpers, `vstack`, primitives, `svgAsset`, logos as icons |
-| `scripts/get_asset.py` | Download an image, remove its background, trim it |
+| `references/assets.md` | Where to find logos, screenshots and photos, with verified URL patterns |
+| `scripts/plan_check.js` | Plan linter: story logic (question, tree, conclusion titles), modes, variety, rhythm, quotas, order versus earlier decks, `--ghost` |
+| `scripts/casedeck.js` | `createDeck` (brand, style, tracker), 56 drawn blocks, `nativeChart`, `readData`, `numFmt`, notes, footnotes, profiles, grid helpers, `vstack`, primitives, `svgAsset`, logos as icons |
+| `scripts/qa.js` | Automatic QA on a built .pptx |
+| `scripts/template_extract.py` | Client template -> brand kit (colours, fonts, logo) |
+| `scripts/get_asset.py` | Download (cached) an image, remove its background, trim it, optionally register it under a brand |
+| `scripts/logo_cache.py` | Look up logos saved by earlier decks |
 | `scripts/lift_subject.swift` | macOS Vision subject-lift helper |
 | `scripts/setup.sh` | Dependency installer |
 | `scripts/render.sh` | Render a .pptx to PNGs |
 | `templates/gallery-spec.js` | 20-slide parts bin, each slide a different layout |
+| `templates/deck-spec.js` | Starting spec: one function per slide, `--only` previews |
+| `tests/` | Snapshot suite: `run.sh` (build, QA, render, compare), `blocks-spec.js`, `compare.js`, `baseline/` |
 | `examples/` | Screenshots used in this README |
 
 Working files (specs, assets, renders, decks) never go inside this folder. The only exception is the README screenshots in `examples/`.

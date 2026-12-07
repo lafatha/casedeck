@@ -6,3 +6,4 @@ node_modules/
 img/
 .DS_Store
 !examples/**/*.png
+!tests/baseline/*.png

@@ -5,7 +5,7 @@ description: Turn one chapter or section of a document (report, thesis, case stu
 
 # casedeck
 
-You build N packed core slides (usually 3-10) as a .pptx from a section of a source document, using the block library in `scripts/casedeck.js`.
+You build packed core slides as a **.pptx** (never PDF or any other output format) from a section of a source document, or from research or illustrative content when the user agrees, using the block library in `scripts/casedeck.js`. Deck sizes: quick (3-5), standard (6-12) or full (13+, appendix allowed).
 
 ## Rules (hard)
 
@@ -22,7 +22,7 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
 4. **Minimalist:**
    - **Colour:** one accent colour plus its light tint, black and white. Nothing else.
    - **Lines:** thin rules (0.75-1 pt).
-   - **Text:** Arial only, a standard font that reads well everywhere. Never decorative or condensed fonts, never all-caps paragraphs.
+   - **Text:** Arial only, a standard font that reads well everywhere. Exception: a client template or brand the user gave (see "Look system") brings its own font. Never decorative or condensed fonts, never all-caps paragraphs.
    - **Text colour:** black on light backgrounds, white on accent or gradient.
    - **Floor:** `T()` enforces a 9 pt minimum.
    - **Gradient:** only on header bars, the verdict strip, KPI or hero bands, and the one highlighted item (column, bar, quadrant, result box).
@@ -35,9 +35,9 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
    - accent underlines below headings
    - decorative blobs and emoji
 7. **Icons on everything.** Every card, row, list item, KPI, takeaway and caveat gets a Tabler line icon (`react-icons/tb`) that fits its meaning: in a ring for headers and rows, bare and small for bullets. Never use the same icon for two different ideas on one slide.
-8. **Top of each slide:** the title (20 pt bold) states the conclusion, the subtitle (16 pt) says the message in one sentence, then a full-width accent rule. Nothing above the title: no kicker, chapter label or logo.
+8. **Top of each slide:** the title (20 pt bold) states the conclusion, the subtitle (16 pt) says the message in one sentence, then a full-width accent rule. Nothing above the title: no kicker, chapter label or logo. Exception: in long decks the user may want a **chapter tracker** (small chips top-right, `createDeck({ tracker })` plus `slide({ chapter })`); offer it in intake round 2, never add it unasked.
 9. **Bottom of each slide:**
-   - **Bottom-left holds only the source line.** No footer text, deck title, chapter name or logo.
+   - **Bottom-left holds only the source line.** No footer text, deck title, chapter name or logo. Footnotes (`slide({ footnotes })`, marked in text with `cd.sup(1)`) join the source line.
    - **Bottom-right:** the page number "n / N" only.
    - Both are drawn by `deck.slide()`. Don't put any other element there.
 10. **Punctuation:**
@@ -98,23 +98,45 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
     - **Your own inferences:** anything you derived (links between items, extra questions) is labelled in the source line.
     - **Sources:** never invent sources and never go looking for new ones. The source line cites only the source document itself: its title, chapter, subsections and table numbers, plus the references that document already lists for that content. Add the asset origin if an image was used.
     - **Missing information:** if the document gives no source for a claim, cite the document section. Don't add outside references, statistics or "supporting" studies.
+    - **Research mode (only when the user chose it in intake):** you may search the web for facts and numbers. Then every number gets a footnote with its real source (publisher, title, year, URL domain), estimates are labelled "estimate" with the method in the footnote, and nothing is presented as client data. Without that consent, rule 13 stays strict: images only, no fact search.
+    - **Data files:** when the user gives a spreadsheet or CSV, read the numbers with `cd.readData(file, { sheet })` and chart them from the file; never retype them by hand. Format all numbers one way with `cd.numFmt` (deck language decides "1.234,5" or "1,234.5").
 14. **No acronyms unless the user asks for them.** Spell terms out in the deck's language or rephrase. That includes institution names, programme names and unit abbreviations such as "rb", "jt" and "s.d.". Check with `grep -E '\b[A-Z]{2,}\b'` on the slide text.
     - **Exception: brand and product names** keep their official form ("SAP", "IBM", "S/4HANA"), because that is their name. If the brand also has a common long form (Boston Consulting Group), use whichever form the user wrote, or the long form when unsure.
 15. **Language:** write the slides in the source document's language unless the user says otherwise.
 
+## Look system and style DNA
+
+The default casedeck look (Arial, one accent colour, gradient bars, ring icons) applies unless the user asks for something else in intake. Change it only on request:
+
+| User wants | Do |
+|---|---|
+| Their client template or a reference deck's colours, font and logo | `python3 -I "$SK/scripts/template_extract.py" <file.potx/.pptx> /scratch/brand`, then `createDeck({ brand: require("/scratch/brand/brand.json") })`. Say plainly that casedeck applies the template's colours, font and logo but keeps its own layouts: it does not copy their master slides |
+| Brand colours only | `palette: { main: "<hex>" }`; light, deep and tint are derived |
+| A different feel | `style: { icons: "ring" \| "solid" \| "bare", fill: "grad" \| "flat", font }` |
+| To reuse a look later | `cd.saveProfile(name, { palette, style, brand })` only when they ask to save it; next time `createDeck({ ...cd.loadProfile(name) })`. List saved profiles with `cd.listProfiles()` and offer them in intake |
+
+Output is always a .pptx. When the client may edit numbers, use `cd.nativeChart` (a real PowerPoint chart with "Edit data"); the drawn chart blocks stay for designed visuals. Keynote renders native charts blank, so check those slides by their QA and XML, or open the deck in PowerPoint.
+
 ## Workflow
 
-1. **Intake: ask first, always.** Before any search, file read, plan or code, ask the user with **one** `AskUserQuestion` call (up to 4 questions, each with a recommended first option). Ask only about what the request leaves open, and skip a question the request already answers:
-   - **Content basis:** which document and section, or, when no document is given, whether to write illustrative content from general knowledge (no invented figures) or wait for their document.
-   - **Slide count:** if not given (default 4).
-   - **Accent colour:** if not given (red, navy, green, purple, orange or a hex value).
-   - **Assets:** real photos and screenshots plus logos (recommended), logos only, or no images.
-   - Add angle or audience (for example "consulting proposal for a client" or "internal training") only if there is a free slot and it changes the content.
-   - If the request already answers everything, say in one line which defaults you assume and go on. Never start building on silent assumptions.
+1. **Intake: ask first, always, in a friendly way.** Before any search, file read, plan or code, ask with `AskUserQuestion`. Each question gets a recommended first option and a one-line reason, so answering takes a few clicks. Skip any question the request already answers; if everything is answered, say in one line which defaults you assume and go on. Never start on silent assumptions.
+   - **Round 1 (one call, up to 4 questions):**
+     - **Content basis:** their document and section / illustrative content from general knowledge (no invented figures) / **research mode** (you search the web for facts and footnote every source, rule 13).
+     - **Deck size:** quick (3-5 slides) / standard (about 10) / full (20+, with appendix).
+     - **Look system:** casedeck default with an accent colour / their client template or reference deck (they give the .potx/.pptx) / their brand colours / a saved profile (list `cd.listProfiles()` if any).
+     - **Assets:** logos plus real photos and screenshots (recommended) / logos only / no images.
+   - **Round 2 (one call, only questions that matter for this deck, skip the round if none do):**
+     - Speaker notes for the presenter (yes / no).
+     - A data file (Excel or CSV) for the charts.
+     - Appendix slides (full decks) and a chapter tracker (decks of 10+).
+     - Save this look as a profile for next time.
+     - Audience or angle, when it changes the content (board, client proposal, internal training).
    - If a reference .pptx is given, render it with `scripts/render.sh` and look at it before designing.
 2. **Read the whole section.** Note its subsections, the key numbers, the exact short quotes, any summary table and any caveats.
 3. **Plan, one message per slide.**
-   - **Storyline first:** pick the pattern and variant from `references/storylines.md` (section 1 maps context to pattern), bend it to the slide count and the strongest material, and give every slide a role. For a source document, follow its argument, but still pick a variant for the opening and the ending.
+   - **Problem structure first:** write the governing question the deck answers and an issue or hypothesis tree of 2-4 branches (references/storylines.md section 0). Every core slide sits on one branch and every branch gets a slide.
+   - **Titles are conclusions:** each title is a full claim a reader can agree or disagree with ("Off-contract buying leaks 4% of spend"), never a topic ("Spend analysis"). Read the titles alone in order: they must tell the whole argument.
+   - **Storyline:** pick the pattern and variant from `references/storylines.md` (section 1 maps context to pattern), bend it to the slide count and the strongest material, and give every slide a role. For a source document, follow its argument, but still pick a variant for the opening and the ending.
    - For each slide, write the title (the conclusion) and the subtitle.
    - Name its content shape, then shortlist recipes from that group in `references/variants.md` and pick one. Write the plan line `slide n -> V0xx, pulled: <two or more pulls>, brands: <list> -> logos`.
    - Grids, block dials and heading styles are explained in `references/layouts.md`, sections 1-4.
@@ -125,7 +147,8 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
      ```bash
      node "$SK/scripts/plan_check.js" /scratch/plan.json
      ```
-     Fix every ERROR in the plan (reorder, swap a block, change a grid or emphasis) and run it again until it says `plan ok`. Never write the spec before that.
+     Fix every ERROR in the plan (reorder, swap a block, change a grid or emphasis, rewrite a topic title) and run it again until it says `plan ok`. Never write the spec before that. Add `"mode"`, `"question"`, `"tree"`, and per slide `"title"`, `"branch"`, `"appendix"`.
+   - **Ghost deck approval:** run `plan_check.js plan.json --ghost`, show the user the printed question, branches and titles, and ask with `AskUserQuestion`: **Approve and build** (recommended) / **Change the order** / **Change the angle or a title**. Rework and ask again until approved. Skip this only in quick mode when the user said to just build.
    - End the plan with a **mix check** table: blocks used (none more than twice), grid families (at least four for 6+ slides), heading styles (at least three), and the rule 11 visual-mix boxes (chart, real asset, generated visual, tile grid). Fix the plan before writing code if a box is empty.
 4. **Set up the dependencies.** They install into `~/.cache/casedeck`, outside the skill:
    ```bash
@@ -133,10 +156,11 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
    NP=$("$SK/scripts/setup.sh" | tail -1 | cut -d= -f2)
    ```
 5. **Get the assets** (always, unless no brand or subject needs one; you don't need the user to ask):
+   - **Cache first:** `python3 -I "$SK/scripts/logo_cache.py" get "<brand>"`. Sources and verified URL patterns are in `references/assets.md`; never invent a URL.
    - **Search:** use WebSearch, then open the result and take the **direct image URL**. On Wikimedia, use `https://commons.wikimedia.org/wiki/Special:FilePath/<File_name>?width=1000`.
    - **Process:**
      ```bash
-     python3 -I "$SK/scripts/get_asset.py" "<url>" /scratch/assets/<name>.png          # --mode auto
+     python3 -I "$SK/scripts/get_asset.py" "<url>" /scratch/assets/<name>.png --brand "<Brand>" --kind logo   # --mode auto
      ```
    - **Which mode runs:**
 
@@ -149,15 +173,20 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
 
    - **Check the result:** always look at the PNG. If the cut-out is bad, try another `--mode` or another image. A white logo on a coloured tile keeps its tile automatically; if a logo still comes out invisible or as a bare symbol, look for the full colour version.
 6. **Write the spec in the scratchpad.** Write it fresh, pulling blocks and grids from the gallery:
-   - **Deck:** `cd.createDeck({ title, total, palette })`.
-   - **Per slide:** `deck.slide({ section, title, subtitle, source })`, then the blocks, with rects in inches.
+   - **Start from `templates/deck-spec.js`** (copy it): one entry per slide in `SLIDES`, so one slide can be changed and previewed alone with `--only 3,5`.
+   - **Deck:** `cd.createDeck({ title, total, palette })`, plus `brand`, `style` or `tracker` only when intake asked for them.
+   - **Per slide:** `deck.slide({ section, title, subtitle, source, notes, footnotes, chapter, appendix })`, then the blocks, with rects in inches. `notes` only when the user wanted speaker notes.
    - **Source line:** the only bottom-left text. Cite the document's own sections and references; don't make sources up. The page number is added automatically.
    - For anything the blocks don't cover, use the primitives (`T`, `box`, `hline`, `header`, `ring`, `numSquare`, `icon`, `picture`, `svgAsset`), still obeying rules 3-10.
 7. **Build:**
    ```bash
    CASEDECK="$SK" NODE_PATH="$NP" node /scratch/spec.js /scratch/deck.pptx
    ```
-   If the `pptx` skill is available, also run its `scripts/office/validate.py`.
+   If the `pptx` skill is available, also run its `scripts/office/validate.py`. Then run the automatic QA and fix every ERROR before rendering:
+   ```bash
+   NODE_PATH="$NP" node "$SK/scripts/qa.js" /scratch/deck.pptx --brands "<every brand on the plan>" --allow "<official all-caps brand names>"
+   ```
+   It checks text under 9 pt, dashes and arrows, acronyms, banned shapes and shadows, shapes off the slide, extra bottom text, likely overflow, overlapping text, content stuck high in a box, empty bands and brands without a logo. Treat its warnings as places to look hard in the render.
 8. **Render and look at every slide:**
    ```bash
    "$SK/scripts/render.sh" /scratch/deck.pptx /scratch/img
@@ -181,7 +210,7 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
    - cut-out halos
 
    Fix in the spec, rebuild and re-render until it's clean.
-9. **Deliver.** Record the deck so the next deck can't repeat its order: `node "$SK/scripts/plan_check.js" /scratch/plan.json --record`. Copy the final .pptx to the user's folder, then tell them:
+9. **Deliver** the .pptx only. Record the deck so the next deck can't repeat its order: `node "$SK/scripts/plan_check.js" /scratch/plan.json --record`. Copy the final .pptx to the user's folder, then tell them:
    - where it is
    - what each slide contains, as a short table
    - which assets you used, and their sources
@@ -191,8 +220,8 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
 
 | Path | What it is |
 |---|---|
-| `scripts/casedeck.js` | `createDeck`, 56 blocks (incl. `driverTree`, `marimekko`, `dumbbell`, `annotatedPicture`, `prosCons`, `fourBox`, `spectrum`, `textColumns`, `questionGrid`, `zigzag`, `argumentList`, `house`, `heatmap`, `stackedBars`, `bubbleChart`, `slope`, `stairs`, `iconGrid`, `photoPanel`, `logoWall`, `venn`, `milestones`, `statement`, `orgTree`, `cycle`), `vstack` for centred icon/title/text stacks, `svgAsset` for generated visuals, logo paths accepted as `icon`, grid helpers (`CONTENT`, `cols`, `rows`, `rowsFixed`), heading styles (`blockHead`) and the primitives. `T()` enforces Arial, a 9 pt minimum, hyphens and "->"; `arrowMark()` draws "|>". Each block's header comment gives its data shape |
-| `scripts/get_asset.py` | Downloads an image, removes the background (flood-fill, rembg or macOS Vision) and trims it to a transparent PNG |
+| `scripts/casedeck.js` | `createDeck` (palette, `brand`, `style`, `tracker`; slides take `notes`, `footnotes`, `chapter`, `appendix`), `nativeChart` (editable PowerPoint charts), `readData` (Excel/CSV), `numFmt`, `sup`, style profiles (`saveProfile`, `loadProfile`, `listProfiles`), 56 drawn blocks (incl. `driverTree`, `marimekko`, `dumbbell`, `annotatedPicture`, `prosCons`, `fourBox`, `spectrum`, `textColumns`, `questionGrid`, `zigzag`, `argumentList`, `house`, `heatmap`, `stackedBars`, `bubbleChart`, `slope`, `stairs`, `iconGrid`, `photoPanel`, `logoWall`, `venn`, `milestones`, `statement`, `orgTree`, `cycle`), `vstack` for centred icon/title/text stacks, `svgAsset` for generated visuals, logo paths accepted as `icon`, grid helpers (`CONTENT`, `cols`, `rows`, `rowsFixed`), heading styles (`blockHead`) and the primitives. `T()` enforces Arial, a 9 pt minimum, hyphens and "->"; `arrowMark()` draws "|>". Each block's header comment gives its data shape |
+| `scripts/get_asset.py` | Downloads an image (cached by URL), removes the background (flood-fill, rembg or macOS Vision) and trims it to a transparent PNG; `--brand` keeps it in the logo cache |
 | `scripts/lift_subject.swift` | macOS Vision subject-lift helper. `get_asset.py` compiles it into `~/.cache/casedeck/bin` |
 | `scripts/setup.sh` | Installs the Node dependencies into `~/.cache/casedeck` and prints `NODE_PATH` |
 | `scripts/render.sh` | Renders a .pptx to one PNG per slide |
@@ -201,4 +230,10 @@ You build N packed core slides (usually 3-10) as a .pptx from a section of a sou
 | `references/content.md` | Content variety: 8 title forms, 10 item patterns, item counts and text lengths, with the plan fields plan_check reads |
 | `references/storylines.md` | 14 storyline patterns (SL01-SL14) with variants: the slide order picked from the context, bending rules and the rhythm dials |
 | `scripts/plan_check.js` | Lints `plan.json` before building: repeats, rhythm, quotas, storyline, and order versus earlier decks (`--record` adds the deck to `~/.cache/casedeck/history.json`) |
+| `scripts/qa.js` | Automatic checks on the built .pptx (fonts, punctuation, acronyms, shapes, bounds, overflow, overlaps, centring, empty bands, logos per brand) |
+| `scripts/template_extract.py` | Client template or reference deck -> `brand.json` (theme colours, fonts, master logo) for `createDeck({ brand })` |
+| `scripts/logo_cache.py` | Looks up logos and assets saved by earlier decks (`get_asset.py --brand NAME --kind logo\|mark\|photo\|screenshot`) |
+| `references/assets.md` | Where to find logos, product screenshots and photos, in order, with verified URL patterns |
 | `templates/gallery-spec.js` | 20-slide parts bin, each slide a different layout, fictional content. Take parts from it, never whole slides |
+| `templates/deck-spec.js` | Starting spec: one function per slide, `--only` previews, `--profile` and `--brand` |
+| `tests/run.sh` | Snapshot tests: builds the gallery and `tests/blocks-spec.js`, runs QA, renders and pixel-compares with `tests/baseline/` (`--update` to accept). Run after every change to `casedeck.js` |

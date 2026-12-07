@@ -1,13 +1,18 @@
 #!/usr/bin/env node
 // plan_check.js - lint a casedeck plan BEFORE writing the spec: variety, rhythm, quotas, and order vs earlier decks.
-// Usage: node plan_check.js /scratch/plan.json [--record] [--no-history]
+// Usage: node plan_check.js /scratch/plan.json [--record] [--no-history] [--ghost]
+//   --ghost       print the ghost deck (the titles in order, read as one argument) to show the user for approval
 //   --record      after a clean check, append this deck to the history (run it once the deck is built)
 //   --no-history  skip the comparison with earlier decks
 // History lives in ~/.cache/casedeck/history.json (outside the skill folder). Exit code 1 when any ERROR is found.
 //
 // plan.json:
 // { "context": "consulting proposal for procurement transformation", "storyline": "SL01-B", "noImages": false,
-//   "slides": [ { "role": "Cost of doing nothing", "recipe": "V109", "main": "bubbleChart", "support": ["stackPanel"],
+//   "mode": "standard",                       quick (3-5 slides) | standard (6-12) | full (13+, appendix allowed)
+//   "question": "How does the client cut indirect spend leakage within a year?",   the governing question
+//   "tree": ["Where value leaks", "How to capture it", "What it takes"],          issue or hypothesis tree branches
+//   "slides": [ { "title": "Off-contract buying costs 4% of spend every year", "branch": "Where value leaks",
+//                 "appendix": false, "role": "Cost of doing nothing", "recipe": "V109", "main": "bubbleChart", "support": ["stackPanel"],
 //                 "grid": "cols", "heads": ["line"], "weight": "data", "direction": "radial", "emphasis": "right",
 //                 "density": "medium", "assets": ["logo", "photo", "generated"],
 //                 "titleForm": "tension", "pattern": "number-led", "items": 4, "length": "line" }, ... ] }
@@ -17,8 +22,18 @@
 const fs = require("fs"), path = require("path"), os = require("os");
 const args = process.argv.slice(2), file = args.find((a) => !a.startsWith("--"));
 if (!file) { console.error("usage: node plan_check.js plan.json [--record] [--no-history]"); process.exit(2); }
-const plan = JSON.parse(fs.readFileSync(file, "utf8")), S = plan.slides || [], n = S.length;
+const plan = JSON.parse(fs.readFileSync(file, "utf8")), ALL = plan.slides || [];
 const errors = [], warns = [], E = (m) => errors.push(m), W = (m) => warns.push(m);
+// appendix slides sit after the core story and are left out of the rhythm and variety checks
+const S = ALL.filter((s) => !s.appendix), APX = ALL.filter((s) => s.appendix), n = S.length;
+const mode = plan.mode || (n <= 5 ? "quick" : n <= 12 ? "standard" : "full");
+if (!["quick", "standard", "full"].includes(mode)) E(`mode "${mode}" unknown (quick, standard, full)`);
+const RANGE = { quick: [3, 5], standard: [6, 12], full: [13, 60] }[mode] || [1, 99];
+if (n < RANGE[0] || n > RANGE[1]) W(`${n} core slides for mode "${mode}" (expected ${RANGE[0]}-${RANGE[1]})`);
+if (APX.length && mode !== "full" && !plan.appendixAsked) E(`${APX.length} appendix slide(s) in mode "${mode}": appendix only in full mode or when the user asked (set "appendixAsked": true)`);
+const firstApx = ALL.findIndex((s) => s.appendix);
+if (firstApx >= 0 && ALL.slice(firstApx).some((s) => !s.appendix)) E("appendix slides must come after every core slide");
+const MAXUSE = mode === "full" ? 3 : 2;
 
 const CHART = ["columnChart", "barRank", "barCompare", "waterfall", "scoreGrid", "stackedBars", "bubbleChart", "slope", "heatmap", "stairs", "marimekko", "dumbbell", "driverTree"];
 const TILE = ["iconGrid", "cardGrid", "logoWall", "fourBox", "questionGrid"];
@@ -33,10 +48,17 @@ const lbl = (i) => `slide ${i + 1}`;
 const seen = {};
 S.forEach((s, i) => { if (!s.recipe) E(`${lbl(i)}: no recipe ID`); else if (seen[s.recipe] != null) E(`${lbl(i)}: recipe ${s.recipe} already used on ${lbl(seen[s.recipe])}`); else seen[s.recipe] = i; });
 const mains = {};
-S.forEach((s, i) => { if (mains[s.main] != null) E(`${lbl(i)}: main block ${s.main} already the main block of ${lbl(mains[s.main])}`); else mains[s.main] = i; });
+// full decks may reuse a main block once, never on neighbouring slides; quick and standard decks never
+S.forEach((s, i) => {
+  if (mains[s.main] == null) { mains[s.main] = [i]; return; }
+  const prev = mains[s.main];
+  if (mode !== "full" || prev.length >= 2) E(`${lbl(i)}: main block ${s.main} already the main block of ${prev.map(lbl).join(", ")}`);
+  else if (i - prev[prev.length - 1] < 4) E(`${lbl(i)}: main block ${s.main} reused within 4 slides of ${lbl(prev[prev.length - 1])}`);
+  prev.push(i);
+});
 const count = {};
 S.forEach((s) => blocksOf(s).forEach((b) => (count[b] = (count[b] || 0) + 1)));
-Object.entries(count).filter(([, c]) => c > 2).forEach(([b, c]) => E(`block ${b} used ${c} times (max 2, main or support)`));
+Object.entries(count).filter(([, c]) => c > MAXUSE).forEach(([b, c]) => E(`block ${b} used ${c} times (max ${MAXUSE}, main or support)`));
 
 // ---- neighbours
 for (let i = 1; i < n; i++) {
@@ -88,6 +110,31 @@ if (n >= 6 && pats.size < 4) E(`only ${pats.size} item patterns (need 4+)`);
 if (n >= 6 && !(lens.has("micro") && lens.has("paragraph"))) E("deck needs at least one micro slide and one paragraph slide");
 if (n >= 5 && counts.size < 3) E(`only ${counts.size} different item counts (need 3+)`);
 
+// ---- story logic: titles are conclusions, together they answer the governing question
+const TOPIC = /^(overview|background|introduction|agenda|summary|context|analysis|results|findings|next steps|recommendations?|approach|methodology|timeline|team|appendix|latar belakang|ringkasan|pendahuluan|analisis|hasil|temuan|rekomendasi|langkah selanjutnya|pendekatan|metodologi|jadwal|tim)\b/i;
+if (mode !== "quick" && !plan.question) E("no governing question (\"question\"): the deck must answer one question");
+if (mode !== "quick" && !(plan.tree || []).length) E("no issue tree (\"tree\": the 2-4 branches that split the question, references/storylines.md section 0)");
+const titles = S.map((s) => String(s.title || "").trim());
+S.forEach((s, i) => {
+  const t = titles[i], words = t.split(/\s+/).filter(Boolean).length;
+  if (!t) { E(`${lbl(i)}: no title (write the conclusion, not the topic)`); return; }
+  if (TOPIC.test(t) && words <= 4) E(`${lbl(i)}: "${t}" is a topic label, not a conclusion`);
+  else if (words < 5 && !/\d/.test(t)) E(`${lbl(i)}: "${t}" is too short to be a conclusion (5+ words, or a number)`);
+  if (words > 16) W(`${lbl(i)}: title has ${words} words; it must fit one line (cut to 16 or fewer)`);
+  if (/\?$/.test(t) && s.titleForm !== "tension") W(`${lbl(i)}: a question as title only works as titleForm "tension"`);
+  if ((plan.tree || []).length && s.branch && !plan.tree.includes(s.branch)) E(`${lbl(i)}: branch "${s.branch}" is not in the tree`);
+});
+if ((plan.tree || []).length && mode !== "quick") {
+  const hit = new Set(S.map((s) => s.branch).filter(Boolean));
+  plan.tree.filter((b) => !hit.has(b)).forEach((b) => E(`tree branch "${b}" has no slide`));
+  if (S.some((s) => !s.branch)) E(`${S.map((s, i) => (s.branch ? null : lbl(i))).filter(Boolean).join(", ")}: no tree branch`);
+}
+for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+  const a = new Set(norm0(titles[i])), b = norm0(titles[j]), common = b.filter((w) => a.has(w)).length;
+  if (b.length && common / Math.max(a.size, b.length) > 0.7) E(`${lbl(i)} and ${lbl(j)}: titles say nearly the same thing`);
+}
+function norm0(t) { return String(t).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3); }
+
 // ---- order versus earlier decks
 const HIST = path.join(process.env.CASEDECK_DEPS || path.join(os.homedir(), ".cache", "casedeck"), "history.json");
 const hist = fs.existsSync(HIST) ? JSON.parse(fs.readFileSync(HIST, "utf8")) : [];
@@ -107,7 +154,17 @@ if (!args.includes("--no-history")) {
 }
 
 // ---- report
-console.log(`plan_check: ${n} slides, storyline ${plan.storyline || "-"}, ${grids.size} grid families, ${heads.size} heading styles, ${staples} staples`);
+if (args.includes("--ghost")) {
+  console.log(`\nGHOST DECK (${mode}, ${n} core slides${APX.length ? ` + ${APX.length} appendix` : ""})`);
+  if (plan.question) console.log(`Question: ${plan.question}`);
+  let br = null;
+  ALL.forEach((s, i) => {
+    if (s.branch && s.branch !== br && !s.appendix) { br = s.branch; console.log(`  [${br}]`); }
+    console.log(`  ${String(i + 1).padStart(2)}. ${s.appendix ? "(appendix) " : ""}${s.title || "(no title)"}`);
+  });
+  console.log("");
+}
+console.log(`plan_check: ${mode} mode, ${n} slides, storyline ${plan.storyline || "-"}, ${grids.size} grid families, ${heads.size} heading styles, ${staples} staples`);
 warns.forEach((m) => console.log("  warn  " + m));
 errors.forEach((m) => console.log("  ERROR " + m));
 if (errors.length) { console.log(`${errors.length} error(s): fix the plan, then run again.`); process.exit(1); }

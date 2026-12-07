@@ -2,6 +2,19 @@
 
 A deck's slide order is not a template. It comes from **what the deck has to do for its audience**. This file gives 14 storyline patterns (SL01-SL14), each with two or three alternative orders, and the rules for picking and bending them. `scripts/plan_check.js` rejects a plan whose order repeats an earlier deck.
 
+## 0. Structure the problem before ordering slides
+
+Consultants decide what the deck must prove before deciding what it shows.
+
+1. **Governing question:** one sentence the whole deck answers ("How does the client lock in procurement savings within twelve months?"). In plan.json: `"question"`.
+2. **Issue or hypothesis tree:** split the question into 2-4 branches that do not overlap and together cover it (mutually exclusive, collectively exhaustive). Use issues ("Where does value leak? How do we capture it? What does it take?") when the answer is open, hypotheses ("Leakage sits in off-contract buying") when the source already argues one. In plan.json: `"tree"`.
+3. **Every core slide answers one branch** (`"branch"`), and every branch has at least one slide. plan_check enforces both.
+4. **Titles are the answers.** Each title is a claim with its so-what; read alone in order, the titles form the executive summary. plan_check rejects topic labels ("Background", "Market overview") and titles under five words without a number.
+5. **Ghost deck:** `plan_check.js plan.json --ghost` prints the question, the branches and the titles in order. Show it to the user and get approval before writing any spec (SKILL.md workflow step 3).
+6. **Pick the storyline below** to order the branches: the storyline says in which order the branches are told, the tree says what each part must prove.
+
+Deck modes change the size, not the logic: **quick** (3-5 slides, question and tree optional), **standard** (6-12), **full** (13+; a main block may return once, 4+ slides apart, and appendix slides go after the story, left out of the rhythm checks).
+
 ## 1. Pick the pattern from the context
 
 Read the request and the source, then answer three questions:

@@ -78,6 +78,7 @@ Change the weights between slides (1:1, 1:2, 2:1, 1.3:1, 1:1:1.2...).
 - **Consulting staples (v3):** `argumentList` (executive summary), `house` (strategy temple), `heatmap`, `stackedBars`, `bubbleChart`, `slope`, `stairs`, `iconGrid`
 - **More shapes (v4):** `venn`, `milestones` (alternating above and below a line), `statement` (big claim + proofs), `orgTree` (top-down governance), `cycle` (loop of 3-6 steps), and the `arrowLine` primitive
 - **New structures (v5):** `driverTree`, `marimekko`, `dumbbell`, `annotatedPicture` (numbered marks on a real screenshot), `prosCons`, `fourBox`, `spectrum`, `textColumns` (editorial), `questionGrid`, `zigzag`
+- **Editable charts (v6):** `nativeChart(s, r, {type: "col"|"bar"|"line"|"area"|"stacked"|"stacked100", categories, series, highlight})` is a real PowerPoint chart the client can edit ("Edit data"), styled in the deck palette and font. Use it when the numbers will be updated or reused; feed it from `cd.readData(file)` when the user gave a spreadsheet. Keynote previews it blank, so check it with qa.js and in PowerPoint
 - **Real assets (v3):** `photoPanel` (framed photo or screenshot + caption + points), `logoWall` (logo tiles with name and role)
 - **Centring:** every block centres its content in its cell. For custom drawing, use `cd.vstack(s, rect, [{icon, k}, {text, pt, bold}])`, which centres an icon/title/text stack in any rect.
 

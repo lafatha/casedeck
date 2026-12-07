@@ -14,7 +14,7 @@ A flood-fill that would leave only a white mark (white logo on a coloured tile) 
 Prints: <out> <w>x<h> background: <method>. Always look at the result before using it.
 Helper binaries and caches go to ~/.cache/casedeck, never into the skill folder.
 """
-import argparse, io, os, subprocess, sys, tempfile, urllib.request
+import argparse, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -25,6 +25,17 @@ CACHE = Path(os.environ.get("CASEDECK_DEPS", Path.home() / ".cache" / "casedeck"
 
 # ------------------------------------------------------------------ load
 def fetch(url: str) -> bytes:
+    """Downloads are cached by URL in ~/.cache/casedeck/assets/raw, so a logo used before is not fetched again."""
+    raw = CACHE / "assets" / "raw" / hashlib.sha1(url.encode()).hexdigest()
+    if raw.exists() and raw.stat().st_size > 0:
+        return raw.read_bytes()
+    data = _download(url)
+    raw.parent.mkdir(parents=True, exist_ok=True)
+    raw.write_bytes(data)
+    return data
+
+
+def _download(url: str) -> bytes:
     try:  # system curl uses the OS certificate store (python.org builds often lack one)
         return subprocess.run(["curl", "-fsSL", "--max-time", "40", "--max-filesize", str(25 * 1024 * 1024),
                                "-A", UA, "-H", "Accept: image/*,*/*;q=0.8", url], check=True, capture_output=True).stdout
@@ -185,6 +196,8 @@ def main():
     ap.add_argument("--mode", choices=["auto", "flat", "photo", "keep"], default="auto")
     ap.add_argument("--tolerance", type=int, default=28)
     ap.add_argument("--max", type=int, default=1200, help="longest side in px")
+    ap.add_argument("--brand", help="register the result in the logo cache under this brand name (see logo_cache.py)")
+    ap.add_argument("--kind", default="logo", choices=["logo", "mark", "photo", "screenshot"], help="what the asset is, stored with --brand")
     a = ap.parse_args()
     if Path(a.out).resolve().is_relative_to(HERE.parent):
         sys.exit("Refusing to write inside the skill folder; write to the scratchpad or the user's folder.")
@@ -210,6 +223,21 @@ def main():
     img.thumbnail((a.max, a.max))
     img.save(a.out, "PNG")
     print(f"{a.out}  {img.width}x{img.height}  background: {method}")
+    if a.brand:
+        register(a.brand, a.kind, Path(a.out), a.src)
+
+
+def register(brand, kind, path, src):
+    """Keep a copy in ~/.cache/casedeck/logos/<brand>-<kind>.png and index it in logos.json for later decks."""
+    slug = re.sub(r"[^a-z0-9]+", "-", brand.lower()).strip("-")
+    d = CACHE / "logos"; d.mkdir(parents=True, exist_ok=True)
+    dest = d / f"{slug}-{kind}.png"
+    shutil.copyfile(path, dest)
+    idx = d / "logos.json"
+    data = json.loads(idx.read_text()) if idx.exists() else {}
+    data.setdefault(slug, {})[kind] = {"file": str(dest), "source": src}
+    idx.write_text(json.dumps(data, indent=1))
+    print(f"cached as {dest}")
 
 
 if __name__ == "__main__":
