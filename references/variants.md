@@ -1,0 +1,267 @@
+# casedeck variant catalog: 120 slide recipes
+
+A recipe is a starting point, not a template. Pick one per slide (V001-V120), then **pull it** to fit the content: stretch the weights inside their range, flip sides, change the item count, swap a heading style. Two slides in one deck never use the same recipe, and two neighbouring slides never use the same grid family.
+
+## How to read a recipe
+
+| Column | Meaning |
+|---|---|
+| **ID** | Use it in the plan: `slide 3 -> V047 (pulled: cols 1:1.4, 4 items)` |
+| **Grid** | How the content rect `C` is cut. Ranges like `cols 1:1.5-2.2` mean "pick any weight in that range" |
+| **Main** | The block that carries the message, with its dials |
+| **Support** | Second (and third) block, with dials |
+| **Pull** | The knobs that matter most for this recipe |
+
+Grid shorthand, all built with `cols`, `rows` and `rowsFixed` from `cd`:
+- `cols a:b` -> `cols(C, [a, b])`; `rows a:b` -> `rows(C, [a, b])`
+- `band 0.9 / rest` -> `rowsFixed(C, [0.9, null])`; `rest / foot 0.5` -> `rowsFixed(C, [null, 0.5])`
+- `>` nests a cut inside the cell before it, for example `rest / foot 0.5 > rest: cols 1:2`
+
+Item counts: 3-6 for lists and cards, 4-7 for charts. Fewer items -> bigger text inside the 10-12 pt range, never empty bands.
+
+## Pulling a recipe (do at least two per slide)
+
+1. **Stretch:** move weights inside the range (1:1.3 feels balanced, 1:2.2 makes the right side the hero).
+2. **Flip:** mirror left/right, or move a band from top to bottom.
+3. **Re-count:** 3 vs 5 items, 2 vs 3 columns, 4 vs 6 bars.
+4. **Re-head:** change `head` / `headStyle` / `style` (`grad`, `tint`, `ink`, `line`, `none`).
+5. **Re-mark:** `marker` ring / num / chevron, `mark` num / ring / fill, `outline` on callouts and tiles.
+6. **Re-emphasise:** move `highlight` / `hiCol` / `emphasis` to the item that carries the conclusion.
+7. **Swap the support block** for another from the same content-shape group.
+8. **Brand swap:** where an item is a brand or tool, put its logo file in `icon` (see group S).
+
+---
+
+## A. One number that matters most (V001-V006)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V001 | `cols 1:1.6-2.2` | `heroStat` grad, 3 points | `barRank` line, 5 bars, highlight the hero item | hero on left or right |
+| V002 | `cols 1.3-1.8:1` | `columnChart` tint head | `heroStat` outline on the right | which bar is highlighted |
+| V003 | `band 1.6 / rest > rest: cols 1:1` | `heroStat` tint across the top band | `iconList` ink + `noteTiles` | band height 1.4-1.9 |
+| V004 | `cols 1:1:1` | `heroStat` grad in the middle cell | `stackPanel` line left, `statusTable` tint right | middle cell weight 1-1.4 |
+| V005 | `rest / foot 0.5 > rest: cols 1:1.4-1.8` | `heroStat` outline | `waterfall` none head + `callout` outline | callout outline on/off |
+| V006 | `rows 1:1.2` | `kpiStrip` grad (1 big + 2 small values) | `chain` tint, 3 steps -> result | top/bottom swap |
+
+## B. A few headline numbers (V007-V012)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V007 | `band 0.9 / rest > rest: cols 1.4-1.8:1` | `kpiStrip` grad, 4 items | `flowRows` ink + `statusTable` line | KPI count 3-5 |
+| V008 | `rest / band 1.1` | `cardGrid` 3 cols ring | `numberStrip` at the bottom | cards 3 or 4 |
+| V009 | `cols 1:1.5-2` | `kpiStrip` outline stacked as 4 rows (one call per row cell, `rows`) | `columnChart` line | stack on left or right |
+| V010 | `band 0.92 / rest / foot 0.5` | `kpiStrip` tint | `table` grad + `callout` | table rows 4-6 |
+| V011 | `cols 1:1:1:1 > each: rows 1:2` | four `heroStat` tint/outline alternating | none | 3 or 4 cells |
+| V012 | `band 0.72 / rest` | `verdictStrip` on top as the numbers | `sideBySide` emphasis right | arrow on/off |
+
+## C. A ranking or a share (V013-V018)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V013 | `cols 1.5-2:1` | `barRank` grad, 6-7 bars | `iconList` tint, 3 rows explaining the top items | unit `%` or absolute |
+| V014 | `rest / foot 0.72` | `table` ink, `hiCol` on the leader | `noteTiles` 3 tiles | which column is highlighted |
+| V015 | `cols 1:1.2-1.6` | `pyramid` line as share bands | `barRank` none head | pyramid or funnel |
+| V016 | `cols 1:1` | `barRank` line (this year) | `barRank` tint (last year) | same items, sorted each side |
+| V017 | `band 1.1 / rest` | `numberStrip` top 4 shares | `columnChart` grad | band on top or bottom |
+| V018 | `cols 2:1 > right: rows 1:1` | `barRank` ink | `heroStat` outline + `callout` | right side split 1:1 to 1:2 |
+
+## D. A trend over time (V019-V023)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V019 | `cols 1.2-1.6:1` | `columnChart` line, highlight last bar | `quoteWall` 1 col line | quotes 2-3 |
+| V020 | `rest / foot 0.5` | `columnChart` grad, 6-8 periods | `callout` outline | periods 5-8 |
+| V021 | `band 0.92 / rest > rest: cols 1.8:1` | `kpiStrip` plain | `columnChart` tint + `stackPanel` line | KPI style plain/outline |
+| V022 | `rows 1.2:1` | `columnChart` none head | `timeline`-like `processH` num with the events behind the trend | process steps 3-5 |
+| V023 | `cols 1:1` | `columnChart` tint (metric A) | `columnChart` line (metric B) | same periods, different highlight |
+
+## E. Before vs after, plan vs actual (V024-V029)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V024 | `rest / band 0.92` | `sideBySide` emphasis right | `kpiStrip` outline | emphasis left/right |
+| V025 | `rest / foot 0.72` | `barCompare` 4-5 rows | `noteTiles` with one outline tile | legend labels |
+| V026 | `cols 1.3-1.7:1` | `barCompare` grad | `iconList` ink with values | values on/off |
+| V027 | `band 0.72 / rest` | `verdictStrip` | `butterfly` before / area / after | verdict on top or bottom |
+| V028 | `cols 1:1.2-1.5` | `table` line, two value columns + change column | `heroStat` grad with the biggest change | hiCol on "after" |
+| V029 | `rows 1:1` | `processH` chevron (old flow) | `processH` ring (new flow) | 3-5 steps each |
+
+## F. A bridge from one total to another (V030-V033)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V030 | `cols 1.6-2:1` | `waterfall` tint | `stackPanel` line explaining each lever | 5-8 bars |
+| V031 | `rest / band 1.1` | `waterfall` none head | `numberStrip` | strip on top or bottom |
+| V032 | `band 0.92 / rest` | `kpiStrip` grad (start, change, end) | `waterfall` line | KPI 3 items |
+| V033 | `cols 1:1.6-2 > left: rows 1:1` | `waterfall` grad on the right | `heroStat` outline + `noteTiles` left | which side carries the chart |
+
+## G. Steps, phases, routine (V034-V040)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V034 | `band 1.45 / rest` | `processH` chevron | `cardGrid` 3 cols ring | cards = phases |
+| V035 | `rest / foot 0.72` | `gantt` | `noteTiles` gates | rows 4-7 |
+| V036 | `cols 1:1.5-2` | `timeline` line, vertical | `cardGrid` 2 cols num | timeline left or right |
+| V037 | `rows 1:1.1` | `processH` num | `table` tint, what happens per step | marker num/ring |
+| V038 | `cols 1:1:1` | three `timeline` tint/line/ink (one per track) | none | 3 or 2 tracks |
+| V039 | `band 0.72 / rest` | `verdictStrip` (the outcome first) | `gantt` none | verdict on top |
+| V040 | `cols 1.6-2:1` | `processH` ring with notes | `statusTable` ink, readiness per step | 4-5 steps |
+
+## H. Causes leading to a result (V041-V046)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V041 | `cols 1.5-1.8:1` | `flowRows` ink, 2-3 rows | `statusTable` line | rows 2 or 3 |
+| V042 | `cols 1:1:1.1` | `chain` tint | `timeline` line + `statusTable` ink | middle panel weight |
+| V043 | `rest / foot 0.5` | `flowRows` grad | `callout` outline | callout lead word |
+| V044 | `band 0.9 / rest` | `kpiStrip` grad (the result) | `flowRows` tint | result on top or bottom |
+| V045 | `cols 1:1.3-1.7` | `chain` grad, vertical | `quoteWall` 1 col tint as evidence | quotes 2-3 |
+| V046 | `rows 1:1.2` | `processH` chevron (cause path) | `cardGrid` 3 cols fill (effects) | mark fill/ring |
+
+## I. One problem broken into parts (V047-V051)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V047 | `rest / foot 0.5` | `logicTree` 2-3 branches | `callout` | branches 2 or 3 |
+| V048 | `band 0.9 / rest` | `kpiStrip` grad | `logicTree` | KPI 3-4 |
+| V049 | `cols 1.6-2:1` | `logicTree` | `iconList` ink, what to do per branch | right panel weight |
+| V050 | `cols 1:1:1` | `cardGrid` 1 col per cell, mark num | `noteBox` at the bottom of each | 3 or 4 cells |
+| V051 | `rows 1:1.3` | `numberStrip` (size of each part) | `flowRows` line | strip height 1.0-1.2 |
+
+## J. Options compared on criteria (V052-V058)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V052 | `cols 1.7-2:1` | `scoreGrid` 4-6 rows | `heroStat` tint (the winner) | criteria 4-6 |
+| V053 | `rest / foot 0.5` | `matrix` 3 cols, 3-4 bands | `callout` | band heights fill the slide |
+| V054 | `cols 1.2-1.5:1` | `quadrant`, highlight the winner | `stackPanel` line | quadrant left or right |
+| V055 | `rest / foot 0.72` | `table` ink, `hiCol` | `noteTiles` | headStyle ink/grad/tint |
+| V056 | `band 0.72 / rest` | `verdictStrip` (decision first) | `scoreGrid` | verdict top or bottom |
+| V057 | `cols 1:1` | `sideBySide` arrow off, option A vs B | `kpiStrip` outline under it (`rest / band 0.92`) | emphasis on the pick |
+| V058 | `cols 1:1:1` | three `stackPanel` (grad on the pick, line on others) | none | 2-4 rows each |
+
+## K. Levels, segments, drop-off (V059-V063)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V059 | `cols 1.2-1.4:1` | `pyramid` line | `iconList` tint (how to move up) | 4-5 levels |
+| V060 | `cols 1:1.3-1.6` | `pyramid` funnel grad | `barCompare` | funnel left or right |
+| V061 | `rest / foot 0.5` | `pyramid` none, wide `shapeW` | `callout` outline | shapeW 4-6 in |
+| V062 | `band 1.1 / rest` | `numberStrip` (size per level) | `pyramid` funnel | strip top or bottom |
+| V063 | `cols 1:1` | `pyramid` tint (today) | `pyramid` grad (target) | same levels |
+
+## L. Parties around one subject (V064-V068)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V064 | `rest / foot 0.45` | `hubSpoke` 6 items | `noteBox` | 4-6 items |
+| V065 | `cols 1.4-1.7:1` | `hubSpoke` | `statusTable` ink (dependency level) | hub left |
+| V066 | `rows 1:1` | `cardGrid` 3 cols ring (parties) | `table` line (who gives what) | mark ring/fill |
+| V067 | `cols 1:1.5-1.8` | `iconList` grad (parties with values) | `hubSpoke` | values = contract size, share |
+| V068 | `band 1.0 / rest` | `assetStrip` of party logos (group S) | `cardGrid` 3 cols num | strip on top or bottom |
+
+## M. Have / don't-have (V069-V072)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V069 | `cols 1:1:1.1` | `statusTable` ink | `timeline` line + `chain` tint | which panel carries the gap |
+| V070 | `cols 1.6-1.9:1` | `scoreGrid` (sites x requirements) | `noteTiles` stacked (`rows`) | legend text |
+| V071 | `band 0.9 / rest > rest: cols 1:1` | `kpiStrip` outline ("4 of 7 in place") | `statusTable` line + `iconList` tint | KPI style |
+| V072 | `rest / foot 0.5` | `table` tint with yes/no column | `callout` | rows 5-7 |
+
+## N. Parts of a proposal (V073-V077)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V073 | `cols 1:1:1` | `cardGrid` 1 col per cell, mark fill | `verdictStrip` below (`rest / band 0.72`) | 3 or 4 parts |
+| V074 | `cols 1.3-1.6:1` | `stackPanel` grad | `kpiStrip` outline stacked + `callout` | rows 4-5 |
+| V075 | `rows 1:1` | `processH` ring (how it runs) | `cardGrid` 4 cols num (what it includes) | cards 3-4 |
+| V076 | `band 1.45 / rest` | `processH` chevron | `iconList` ink with costs | chevron count 3-4 |
+| V077 | `cols 1:1.4` | `picture` of the product or subject | `stackPanel` line | picture left or right |
+
+## O. Money or effort by source (V078-V081)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V078 | `cols 1:1.1-1.4` | `iconList` grad with total | `columnChart` line | total on/off |
+| V079 | `cols 1.5:1` | `waterfall` tint (build-up of the budget) | `iconList` ink | bars 5-7 |
+| V080 | `rest / foot 0.72` | `barRank` grad (cost by item) | `noteTiles` | unit in title |
+| V081 | `band 0.92 / rest` | `kpiStrip` grad (total, share, per unit) | `table` line | table hiCol |
+
+## P. What people said (V082-V086)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V082 | `rows 1.1:1` | `quoteWall` 3 cols tint | `processH` num | quotes 3 |
+| V083 | `cols 1:1.2-1.5` | `quoteWall` 1 col line | `cardGrid` 2 cols ring (themes) | quotes left or right |
+| V084 | `band 0.9 / rest` | `kpiStrip` outline (how many said it) | `quoteWall` 2 cols grad | 2 or 3 cols |
+| V085 | `cols 1.2:1` | `barRank` line (theme frequency) | `quoteWall` 1 col tint | bars 4-6 |
+| V086 | `rest / foot 0.5` | `quoteWall` 2 cols ink | `callout` outline (what it means) | head style |
+
+## Q. Caveats, risks, open questions (V087-V090)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V087 | `cols 1.2-1.5:1` | `quadrant` (likelihood x impact) | `iconList` ink (mitigations) | highlight the top risk |
+| V088 | `rows 1:1` | `table` grad (risk, owner, action) | `noteTiles` open questions | rows 4-6 |
+| V089 | `cols 1:1:1` | `cardGrid` 1 col per cell, mark ring | `noteBox` per cell | 3 risks |
+| V090 | `rest / band 0.72` | `statusTable` line (assumptions checked) | `noteTiles` | yes/no labels |
+
+## R. Summary / takeaways (V091-V095)
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V091 | `rest / band 0.75` | `butterfly` | `verdictStrip` at the bottom | 4-6 rows |
+| V092 | `band 0.75 / rest` | `verdictStrip` on top | `table` tint | verdict position |
+| V093 | `cols 1:1.6-2` | `heroStat` grad (the one ask) | `butterfly` | hero left |
+| V094 | `rows 1:1` | `cardGrid` 3 cols num | `gantt` (next 3 months) | cards 3-4 |
+| V095 | `cols 1.5:1` | `iconList` tint (decisions needed) | `kpiStrip` outline stacked | rows 3-5 |
+
+## S. Brands, tools, products, platforms (V096-V100): logos are mandatory
+
+Every brand, tool, app, platform, programming language, framework or institution on the slide gets its **real logo** (rule 12 in `SKILL.md`). Pass the cut-out PNG path as the `icon` of its item: `ring()` and `icon()` draw the logo instead of a Tabler icon, so this works in `iconList`, `stackPanel`, `cardGrid`, `hubSpoke`, `table`, `statusTable`, `scoreGrid`, `gantt`, `timeline`, `barRank`-style rows and every other block that takes `icon`.
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V096 | `band 1.0 / rest` | `assetStrip` with 3-5 logos | `table` ink, one row per tool, logo as row icon | strip on top or bottom |
+| V097 | `cols 1.5-1.9:1` | `scoreGrid`, each row's icon = the tool's logo | `heroStat` tint (the pick) | criteria 4-6 |
+| V098 | `rest / foot 0.5` | `hubSpoke`, centre = subject, spokes = tool logos | `callout` | 4-6 spokes |
+| V099 | `cols 1:1:1` | `stackPanel` per tool (logo in the head row icons) | `kpiStrip` outline below (`rest / band 0.92`) | 2-4 tools |
+| V100 | `cols 1:1.3-1.6` | `picture` of the product + `assetStrip` of partner logos (`rows 1.6:1`) | `iconList` grad (features, logo icons where a feature is a brand) | picture left or right |
+
+---
+
+## T. Consulting staples and real assets (V101-V120)
+
+These recipes make a deck read like a strategy-firm deck rather than a template: storyline first, frameworks, intensity grids, real pictures. Use several per deck.
+
+| ID | Grid | Main | Support | Pull |
+|---|---|---|---|---|
+| V101 | `cols 1.3-1.6:1` | `argumentList` 3-5 rows, first row emphasised, tags = section names | `heroStat` outline (the one number) | emphasis row, tags on/off |
+| V102 | `rest / band 0.72` | `argumentList` without icons, line head | `verdictStrip` (the ask) | rows 3-4 |
+| V103 | `rest` (full) | `house`: roof = ambition, 3-5 pillars = workstreams, base = enablers | none, or `callout` under it (`rest / foot 0.45`) | pillar count, base on/off |
+| V104 | `cols 1.6-2:1` | `house` | `iconList` ink (owners per pillar) | right panel weight |
+| V105 | `cols 1.3-1.7:1` | `heatmap` (units x dimensions) | `iconList` tint (where to act first) | legend words, 4-6 rows |
+| V106 | `rest / foot 0.72` | `heatmap` full width | `noteTiles` (outline = gaps) | columns 4-7 |
+| V107 | `cols 1:1.2-1.5` | `stackedBars` percent (mix today -> target) | `stackPanel` line (what moves the mix) | 3-5 columns |
+| V108 | `band 0.92 / rest > rest: cols 1.4:1` | `kpiStrip` plain | `stackedBars` absolute + `callout` | percent on/off |
+| V109 | `cols 1.2-1.5:1` | `bubbleChart` with zone labels, highlight the pick | `stackPanel` line or `table` tint | bubble count 4-7 |
+| V110 | `rest / foot 0.5` | `bubbleChart` full width | `callout` outline | zones on/off |
+| V111 | `cols 1:1-1.3` | `slope` (two points per unit) | `iconList` ink (why the leader moved) | highlight 1-2 lines |
+| V112 | `rows 1.3:1` | `stairs` 4-5 maturity levels, highlight the target level | `iconGrid` plain (capabilities per level) | highlighted step |
+| V113 | `cols 1.5-1.8:1` | `stairs` | `statusTable` line (where we are today) | 3-5 steps |
+| V114 | `band 0.9 / rest` | `numberStrip` or `kpiStrip` outline | `iconGrid` 3x2 outline | tile style |
+| V115 | `cols 1:1.2` | `iconGrid` 2x3 tint | `heroStat` grad | grid 2x2 to 3x3 |
+| V116 | `cols 1:1.1-1.4` | `photoPanel` stack (real screenshot or photo, caption = credit) | `cardGrid` 2 cols num or `stackPanel` | picture left or right |
+| V117 | `rows 1.4:1` | `photoPanel` side layout (picture left, points right) | `processH` num (how it is used) | picW 0.5-0.62 |
+| V118 | `band 1.1-1.6 / rest` | `logoWall` 4-6 logos with role lines | `table` ink (what each tool does) | wall on top or bottom |
+| V119 | `cols 1.3:1` | `logoWall` 2x3 (ecosystem), highlight the core tool | `hubSpoke` or `iconList` grad | cols 2-4 |
+| V120 | `cols 1:1:1` | `photoPanel` + `logoWall` + `argumentList` short | none | which cell carries the picture |
+
+## Planning a deck with the catalog
+
+1. Name each slide's content shape, then shortlist 2-3 recipes from its group.
+2. Pick the one whose grid differs most from the previous slide.
+3. Write the plan line: `slide n -> V0xx, pulled: <two or more pulls>, brands: <list> -> logos`.
+4. Check: at least two recipes from group T in decks of 6+ slides, no recipe twice, no grid family twice in a row, at least three heading styles across the deck, every brand has a logo file.
+5. Recipes from different groups can be merged when a slide has two shapes, for example the main block of V052 with the support block of V087.

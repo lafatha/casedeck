@@ -8,7 +8,9 @@ Modes
   auto  (default) A uniform border (logo, icon, product on white) gets flood-fill. Anything else is treated as a photo.
   flat  Flood-fill from the border. Fast and crisp for flat backgrounds.
   photo Subject cut-out: `rembg` if installed, else macOS Vision subject lift (macOS 14+), else it fails.
-  keep  Download, convert and trim only.
+  keep  Download, convert and trim only. Use it for screenshots and photos that should stay rectangular.
+SVG input is rasterized automatically (sharp from setup.sh, else macOS qlmanage).
+A flood-fill that would leave only a white mark (white logo on a coloured tile) keeps the tile instead.
 Prints: <out> <w>x<h> background: <method>. Always look at the result before using it.
 Helper binaries and caches go to ~/.cache/casedeck, never into the skill folder.
 """
@@ -36,10 +38,39 @@ def fetch(url: str) -> bytes:
             sys.exit(f"Download failed ({err or e2}). Retry in a moment (rate limit) or use another image URL.")
 
 
+def rasterize_svg(data: bytes, width: int = 1600) -> bytes:
+    """SVG logos (Wikimedia, Simple Icons, logo sites) -> PNG with sharp from casedeck's Node deps (setup.sh), else macOS qlmanage."""
+    with tempfile.TemporaryDirectory() as td:
+        src, out = Path(td) / "in.svg", Path(td) / "out.png"
+        src.write_bytes(data)
+        nm = CACHE / "node_modules"
+        if (nm / "sharp").exists():
+            js = ("const s=require('sharp');const [i,o,w]=process.argv.slice(1);"
+                  "s(i,{density:300}).resize({width:+w,withoutEnlargement:false}).png().toFile(o).catch(e=>{console.error(e.message);process.exit(1)})")
+            r = subprocess.run(["node", "-e", js, str(src), str(out), str(width)], capture_output=True, env={**os.environ, "NODE_PATH": str(nm)})
+            if r.returncode == 0 and out.exists():
+                return out.read_bytes()
+        if sys.platform == "darwin":
+            r = subprocess.run(["qlmanage", "-t", "-s", str(width), "-o", td, str(src)], capture_output=True)
+            ql = Path(td) / "in.svg.png"
+            if ql.exists():
+                return ql.read_bytes()
+    sys.exit("Could not rasterize the SVG: run scripts/setup.sh first (installs sharp), or pick a PNG URL.")
+
+
+def mostly_white(img) -> bool:
+    """True when the visible pixels are nearly all white: a white logo whose coloured background was just removed."""
+    small = img.copy(); small.thumbnail((200, 200))
+    vis = [p for p in pixels(small) if p[3] > 128]
+    if not vis:
+        return True
+    return sum(1 for p in vis if min(p[:3]) > 225) > 0.8 * len(vis)
+
+
 def load(src: str) -> Image.Image:
     data = fetch(src) if src.startswith(("http://", "https://")) else Path(src).read_bytes()
-    if data[:5] == b"<?xml" or b"<svg" in data[:512]:
-        sys.exit("SVG given: rasterize it first (e.g. with sharp) or pick a PNG/JPG URL.")
+    if data[:5] == b"<?xml" or b"<svg" in data[:1024]:
+        data = rasterize_svg(data)
     try:
         img = Image.open(io.BytesIO(data)); img.load()
     except Exception as e:
@@ -49,6 +80,12 @@ def load(src: str) -> Image.Image:
 
 
 # ------------------------------------------------------------------ background analysis
+def pixels(img):
+    """All pixel values (Pillow 12+ renamed getdata to get_flattened_data)."""
+    f = getattr(img, "get_flattened_data", None)
+    return list(f() if f else img.getdata())
+
+
 def border_pixels(rgb):
     w, h = rgb.size
     return [rgb.getpixel((x, 0)) for x in range(w)] + [rgb.getpixel((x, h - 1)) for x in range(w)] + \
@@ -65,7 +102,7 @@ def dominant(pixels):
 
 def already_transparent(img):
     a = img.getchannel("A")
-    return a.getextrema()[0] < 20 and sum(1 for v in a.getdata() if v < 20) > 0.05 * img.width * img.height
+    return a.getextrema()[0] < 20 and sum(1 for v in pixels(a) if v < 20) > 0.05 * img.width * img.height
 
 
 # ------------------------------------------------------------------ removers
@@ -162,7 +199,11 @@ def main():
             _, share = dominant(border_pixels(img.convert("RGB")))
             mode = "flat" if share >= 0.6 else "photo"
     if mode == "flat":
-        img, method = remove_flat(img, a.tolerance), "flood-fill"
+        cut = remove_flat(img, a.tolerance)
+        if mostly_white(cut):  # white mark on a coloured tile (e.g. a monogram on a green square): keep the tile, or it vanishes on white slides
+            method = "kept (white logo on coloured background; flood-fill would make it invisible)"
+        else:
+            img, method = cut, "flood-fill"
     elif mode == "photo":
         img, method = remove_photo(img)
     img = trim(img)

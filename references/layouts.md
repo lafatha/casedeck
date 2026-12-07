@@ -4,23 +4,31 @@ Canvas 13.333 × 7.5 in. Content area **x 0.55 -> 12.78 (w 12.23), y 1.58 -> 6.5
 The source line (bottom-left, the ONLY thing there) and the page number (bottom-right) sit at y 6.8. Both are drawn by `deck.slide()`.
 Blocks do not shrink text, so cut words until the render fits.
 
+**Recipes:** `references/variants.md` holds 120 ready-to-pull slide recipes (V001-V120) built from the blocks and dials below. Plan with recipe IDs, then use this file for the details.
+
 **How to use this file:** start from what the content *is* (section 1). Pick blocks for that, cut the slide with the grid helpers (section 2), then turn the dials (section 4) so no two slides look alike. The gallery (section 6) is a parts bin to take pieces from. It is never a menu of finished slides.
 
 ## 1. Start from the content shape, not from a recipe
 
 | The content is... | Candidate blocks (rotate between them) |
 |---|---|
+| The whole storyline on one slide (executive summary) | `argumentList` (one row emphasised), `verdictStrip` |
 | One number that matters most | `heroStat`, `kpiStrip` (grad), `callout` under a chart |
 | A few headline numbers | `kpiStrip` (tint, outline, grad, plain), `numberStrip`, `verdictStrip` |
-| A ranking or a share | `barRank`, `columnChart`, `table` with `hiCol` |
+| A ranking or a share | `barRank`, `columnChart`, `table` with `hiCol`, `stackedBars` (mix per group) |
 | A trend over time | `columnChart`, `barCompare` |
-| Before vs after, plan vs actual | `barCompare`, `sideBySide`, `butterfly`, `table` |
+| Before vs after, plan vs actual | `barCompare`, `slope`, `sideBySide`, `butterfly`, `table` |
 | A bridge from one total to another | `waterfall` |
 | Steps, phases, routine | `processH` (ring, num, chevron), `timeline`, `gantt` |
 | Causes leading to a result | `chain`, `flowRows`, `logicTree` |
 | One problem broken into parts | `logicTree`, `cardGrid`, `flowRows` |
-| Options compared on criteria | `matrix`, `table`, `scoreGrid`, `quadrant` |
-| Levels, segments, drop-off | `pyramid` (or `funnel: true`), `barRank` |
+| Options compared on criteria | `matrix`, `table`, `scoreGrid`, `quadrant`, `bubbleChart` (two axes + size), `heatmap` |
+| Levels, segments, drop-off | `pyramid` (or `funnel: true`), `barRank`, `stairs` (maturity) |
+| A strategy with workstreams and enablers | `house` (roof, pillars, foundation) |
+| Readiness or intensity across a grid | `heatmap`, `scoreGrid` |
+| Capabilities, features, principles (4-8 items) | `iconGrid`, `cardGrid` |
+| A product, tool, place or object people should see | `photoPanel` (real photo or screenshot), `picture` |
+| An ecosystem: tools, integrations, partners | `logoWall`, `assetStrip`, `hubSpoke` with logos |
 | Parties around one subject | `hubSpoke`, `cardGrid`, `table` |
 | Have / don't-have | `statusTable`, `scoreGrid` |
 | Parts of a proposal | `stackPanel`, `iconList`, `cardGrid` |
@@ -52,6 +60,9 @@ Change the weights between slides (1:1, 1:2, 2:1, 1.3:1, 1:1:1.2...).
 - **Data:** `kpiStrip(s,r,items,{style})`, `numberStrip`, `heroStat`, `barRank`, `columnChart`, `barCompare`, `waterfall`, `table`, `scoreGrid`, `matrix`, `statusTable`
 - **Flow and structure:** `processH`, `timeline`, `gantt`, `chain`, `flowRows`, `logicTree`, `pyramid`, `quadrant`, `hubSpoke`, `sideBySide`
 - **Text:** `cardGrid`, `stackPanel`, `iconList`, `quoteWall`, `butterfly`, `verdictStrip`, `noteTiles`, `callout`, `picture`, `assetStrip`
+- **Consulting staples (v3):** `argumentList` (executive summary), `house` (strategy temple), `heatmap`, `stackedBars`, `bubbleChart`, `slope`, `stairs`, `iconGrid`
+- **Real assets (v3):** `photoPanel` (framed photo or screenshot + caption + points), `logoWall` (logo tiles with name and role)
+- **Centring:** every block centres its content in its cell. For custom drawing, use `cd.vstack(s, rect, [{icon, k}, {text, pt, bold}])`, which centres an icon/title/text stack in any rect.
 
 ## 4. The dials: same block, different look
 
@@ -65,6 +76,9 @@ Turn at least two dials on every slide.
 | `heroStat` `style` | `grad`, `tint`, `outline` |
 | `processH` `marker` | `ring`, `num`, `chevron` |
 | `cardGrid` `mark` | `num`, `ring`, `fill` |
+| `iconGrid` `style` | `outline`, `tint`, `plain` |
+| `argumentList` `emphasis` | index of the row in gradient, or -1 |
+| `stackedBars` `percent` | 100% mix or absolute stacks |
 | Orientation | vertical (`timeline`, `chain`) or horizontal (`processH`) |
 | Emphasis | `highlight`, `emphasis`, `hiCol` |
 | Position | takeaways top or bottom; sidebar left or right |

@@ -57,7 +57,15 @@ const box = (s, x, y, w, h, o = {}) => s.addShape(pres.shapes.RECTANGLE, { x, y,
   line: o.noLine ? { type: "none" } : { color: o.line || P.main, width: o.lw || 1 }, objectName: o.name });
 const hline = (s, x, y, w, o = {}) => s.addShape(pres.shapes.LINE, { x, y, w, h: 0, line: { color: o.color || RULE, width: o.w || 0.75, dashType: o.dash } });
 const vline = (s, x, y, h, o = {}) => s.addShape(pres.shapes.LINE, { x, y, w: 0, h, line: { color: o.color || RULE, width: o.w || 0.75, dashType: o.dash } });
-const icon = async (s, I, x, y, k = 0.2, c = INK) => s.addImage({ data: await iconPng(I, c), x, y, w: k, h: k });
+// A logo file path works anywhere an icon name does: icon: "/abs/path/brand.png" puts the brand's logo in the ring or bullet.
+const isLogo = (I) => typeof I === "string" && /[\\/]|\.(png|jpe?g|webp)$/i.test(I);
+const wideWarned = new Set();
+const icon = async (s, I, x, y, k = 0.2, c = INK) => {
+  if (!isLogo(I)) return s.addImage({ data: await iconPng(I, c), x, y, w: k, h: k });
+  const m = await sharp(I).metadata();
+  if (m.width / m.height > 1.8 && !wideWarned.has(I)) { wideWarned.add(I); console.warn(`casedeck: wide logo in an icon slot (${I}); it renders tiny. Use the square mark/symbol file for icons, and the full wordmark in logoWall, assetStrip or picture.`); }
+  return picture(s, { x, y, w: k, h: k }, I, { alt: "logo" });
+};
 async function grad(s, x, y, w, h) { s.addImage({ data: await gradPng(w, h), x, y, w, h }); }
 async function header(s, { x, y, w, h = 0.32 }, label, o = {}) {
   await grad(s, x, y, w, h);
@@ -65,11 +73,31 @@ async function header(s, { x, y, w, h = 0.32 }, label, o = {}) {
 }
 async function ring(s, I, x, y, d, o = {}) {
   s.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color: o.fill || WHITE }, line: { color: P.main, width: 1 } });
-  const k = d * 0.55; await icon(s, I, x + (d - k) / 2, y + (d - k) / 2, k);
+  const k = d * (isLogo(I) ? 0.68 : 0.55); await icon(s, I, x + (d - k) / 2, y + (d - k) / 2, k);
 }
 function numSquare(s, label, x, y, d) {
   s.addShape(pres.shapes.RECTANGLE, { x, y, w: d, h: d, fill: { color: P.main }, line: { type: "none" } });
   T(s, label, { x, y, w: d, h: d, fontSize: d >= 0.5 ? 18 : 14, bold: true, color: WHITE, align: "center" });
+}
+// Rough wrapped-text height in inches, used to centre groups inside cells (Arial averages ~0.5 em per character).
+const estLines = (t, w, pt) => String(t || "").split("\n").reduce((n, ln) => n + Math.max(1, Math.ceil(ln.length * pt * 0.52 / 72 / Math.max(0.3, w))), 0);
+const textH = (t, w, pt, lead = 1.22) => (t ? estLines(t, w, pt) * pt * lead / 72 : 0);
+// Vertical stack centred in a cell: parts are {icon, k, ring?, color} or {text, pt, bold, italic, color}.
+// Every block that puts an icon above text uses this, so content sits in the middle of its grid cell, never stuck to the top.
+async function vstack(s, { x, y, w, h }, parts, { gap = 0.06, align = "center", color = INK } = {}) {
+  parts = parts.filter((p) => p.icon || p.text);
+  const hs = parts.map((p) => (p.icon ? p.k : textH(p.text, w, p.pt || 10) + 0.02));
+  const tot = hs.reduce((a, b) => a + b, 0) + gap * (parts.length - 1);
+  let cy = y + Math.max(0, (h - tot) / 2);
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (p.icon) {
+      const ix = align === "center" ? x + (w - p.k) / 2 : align === "right" ? x + w - p.k : x;
+      if (p.ring) await ring(s, p.icon, ix, cy, p.k); else await icon(s, p.icon, ix, cy, p.k, p.color || color);
+    } else T(s, p.text, { x, y: cy, w, h: hs[i], fontSize: p.pt || 10, bold: !!p.bold, italic: !!p.italic, color: p.color || color, align });
+    cy += hs[i] + gap;
+  }
+  return tot;
 }
 const twoLine = (a, b, o = {}) => [{ text: a, options: { bold: true, fontSize: o.a || 11, breakLine: true } }, { text: b, options: { fontSize: o.b || 9, italic: !!o.italic } }];
 
@@ -146,7 +174,7 @@ async function statusTable(s, { x, y, w, h }, { title, head = "grad", colItem = 
   T(s, colItem, { x, y: y + 0.38, w: w - 1.2, h: 0.24, bold: true });
   T(s, colStatus, { x: x + w - 1.05, y: y + 0.38, w: 1.0, h: 0.24, bold: true, align: "center" });
   hline(s, x, y + 0.63, w, { color: INK, w: 1 });
-  const rh = Math.min(0.36, (h - 0.67) / items.length);
+  const rh = Math.min(0.5, (h - 0.67) / items.length);
   for (let i = 0; i < items.length; i++) {
     const it = items[i], ry = y + 0.67 + i * rh;
     if (it.icon) await icon(s, it.icon, x + 0.02, ry + (rh - 0.2) / 2, 0.2);
@@ -205,9 +233,9 @@ async function matrix(s, { x, y, w, h }, { labelW = 1.45, headH = 0.72, bands, c
     for (let j = 0; j < bands.length; j++) {
       const b = bands[j], cell = c.cells[j], cy = ys[j];
       if (b.type === "icontext") { await ring(s, cell.icon, cx + 0.08, cy + (b.h - 0.5) / 2, 0.5); T(s, cell.text, { x: cx + 0.68, y: cy, w: cw - 0.75, h: b.h, fontSize: 10.5, bold: true }); }
-      else if (b.type === "pills") cell.forEach((p, k) => { const py = cy + 0.06 + k * 0.29; box(s, cx + 0.08, py, cw - 0.16, 0.25, { fill: c.highlight ? WHITE : P.tint, noLine: true }); T(s, p, { x: cx + 0.15, y: py, w: cw - 0.3, h: 0.25, fontSize: 9 }); });
+      else if (b.type === "pills") cell.forEach((p, k) => { const py = cy + (b.h - (cell.length * 0.29 - 0.04)) / 2 + k * 0.29; box(s, cx + 0.08, py, cw - 0.16, 0.25, { fill: c.highlight ? WHITE : P.tint, noLine: true }); T(s, p, { x: cx + 0.15, y: py, w: cw - 0.3, h: 0.25, fontSize: 9 }); });
       else if (b.type === "arrow") { arrowMark(s, cx + 0.04, cy, b.h); T(s, cell, { x: cx + 0.38, y: cy, w: cw - 0.45, h: b.h, fontSize: 9.5, bold: true }); }
-      else T(s, cell, { x: cx + 0.08, y: cy, w: cw - 0.16, h: b.h, fontSize: 9.5, valign: "top" });
+      else T(s, cell, { x: cx + 0.08, y: cy, w: cw - 0.16, h: b.h, fontSize: 9.5 });
     }
   }
 }
@@ -240,9 +268,11 @@ async function cardGrid(s, { x, y, w, h }, { cols = 2, cards, mark = "num" }) {
     else numSquare(s, c.num, cx, cy, 0.42);
     T(s, c.title, { x: cx + (mark === "fill" && !c.icon ? 0.14 : 0.55), y: cy, w: cw - 0.65, h: 0.42, fontSize: 11.5, bold: true });
     if (mark !== "fill") hline(s, cx + 0.12, cy + 0.5, cw - 0.24, { color: P.main, dash: "dash", w: 1 });
-    const bh = Math.min(0.42, (ch - 0.9) / c.bullets.length);
+    // bullets fill the body between the head rule and the footer, centred, so tall cards have no empty bottom band
+    const bodyT = cy + 0.56, bodyH = ch - 0.56 - (c.footer ? 0.32 : 0.08), bh = Math.min(0.55, bodyH / c.bullets.length);
+    const b0 = bodyT + (bodyH - bh * c.bullets.length) / 2;
     for (let j = 0; j < c.bullets.length; j++) {
-      const b = c.bullets[j], by = cy + 0.58 + j * bh;
+      const b = c.bullets[j], by = b0 + j * bh;
       await icon(s, b.icon, cx + 0.14, by + (bh - 0.2) / 2, 0.2);
       T(s, b.text, { x: cx + 0.44, y: by, w: cw - 0.55, h: bh, fontSize: 9.5, italic: !!b.italic });
     }
@@ -258,8 +288,8 @@ async function numberStrip(s, { x, y, w, h = 1.1 }, items) {
   for (let i = 0; i < items.length; i++) {
     const cx = x + i * cw;
     if (i) vline(s, cx, y + 0.15, h - 0.3);
-    await icon(s, items[i].icon, cx + 0.12, y + 0.2, 0.3, P.main);
-    T(s, twoLine(items[i].value, items[i].label, { a: 12 }), { x: cx + 0.12, y: y + 0.52, w: cw - 0.2, h: h - 0.55, valign: "top" });
+    await vstack(s, { x: cx + 0.12, y: y + 0.04, w: cw - 0.2, h: h - 0.04 }, [{ icon: items[i].icon, k: 0.3, color: P.main },
+      { text: items[i].value, pt: 12, bold: true }, { text: items[i].label, pt: 9 }], { align: "left", gap: 0.04 });
   }
 }
 
@@ -302,7 +332,7 @@ async function noteTiles(s, { x, y, w, h = 0.72 }, { title, tiles, titleW = 2.0 
   for (let i = 0; i < tiles.length; i++) {
     const t = tiles[i], tx = x + titleW + 0.05 + i * (tw + g);
     box(s, tx, y, tw, h, t.outline ? {} : { fill: P.tint, noLine: true });
-    await icon(s, t.icon, tx + 0.1, y + 0.1, 0.24, P.main);
+    await icon(s, t.icon, tx + 0.1, y + (h - 0.24) / 2, 0.24, P.main);
     T(s, twoLine(t.title, t.text, { a: 10, b: 9 }), { x: tx + 0.42, y: y + 0.04, w: tw - 0.5, h: h - 0.08 });
   }
 }
@@ -323,24 +353,20 @@ async function flowRows(s, { x, y, w, h }, { title, head = "grad", rows }) {
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i], ry = y + 0.48 + i * (rh + g);
     box(s, x, ry, lw, rh);
-    await icon(s, r.icon, x + lw / 2 - 0.25, ry + 0.12, 0.5);
-    T(s, r.label, { x: x + 0.05, y: ry + 0.66, w: lw - 0.1, h: rh - 0.7, fontSize: 11, bold: true, align: "center" });
+    await vstack(s, { x: x + 0.05, y: ry, w: lw - 0.1, h: rh }, [{ icon: r.icon, k: 0.5 }, { text: r.label, pt: 11, bold: true }], { gap: 0.1 });
     vline(s, x + lw + 0.12, ry, rh, { color: INK, w: 1, dash: "dash" });
     for (let j = 0; j < 2; j++) {
       const c = r.causes[j], cx = x + lw + 0.25 + j * (cw + 0.3);
       box(s, cx, ry, cw, rh);
-      await icon(s, c.icon, cx + cw / 2 - 0.13, ry + 0.1, 0.26);
-      T(s, c.title, { x: cx + 0.06, y: ry + 0.38, w: cw - 0.12, h: 0.26, fontSize: 11, bold: true, align: "center" });
-      T(s, c.text, { x: cx + 0.06, y: ry + 0.64, w: cw - 0.12, h: rh - 0.68, fontSize: 9, align: "center", valign: "top" });
+      await vstack(s, { x: cx + 0.08, y: ry, w: cw - 0.16, h: rh }, [{ icon: c.icon, k: 0.28 }, { text: c.title, pt: 11, bold: true }, { text: c.text, pt: 9.5 }]);
     }
     T(s, "+", { x: x + lw + 0.25 + cw, y: ry, w: 0.3, h: rh, fontSize: 20, bold: true, align: "center" });
     const ax = x + lw + 0.25 + 2 * cw + 0.38;
     s.addShape(pres.shapes.RIGHT_ARROW, { x: ax, y: ry + rh / 2 - 0.19, w: 0.34, h: 0.38, fill: { color: INK }, line: { type: "none" } });
     const ox = x + w - ow;
     box(s, ox, ry + 0.06, ow, rh - 0.12, { fill: P.tint, noLine: true });
-    await icon(s, r.outcome.icon, ox + ow / 2 - 0.12, ry + 0.14, 0.24);
-    T(s, r.outcome.title, { x: ox + 0.04, y: ry + 0.4, w: ow - 0.08, h: 0.3, fontSize: 9.5, bold: true, align: "center" });
-    T(s, r.outcome.text, { x: ox + 0.06, y: ry + 0.7, w: ow - 0.12, h: rh - 0.8, fontSize: 9, align: "center", valign: "top" });
+    await vstack(s, { x: ox + 0.08, y: ry + 0.06, w: ow - 0.16, h: rh - 0.12 }, [{ icon: r.outcome.icon, k: 0.28, color: P.main },
+      { text: r.outcome.title, pt: 10.5, bold: true }, { text: r.outcome.text, pt: 9.5 }]);
   }
 }
 
@@ -352,6 +378,19 @@ async function picture(s, { x, y, w, h }, file, { align = "center", valign = "mi
   const px = align === "left" ? x : align === "right" ? x + w - pw : x + (w - pw) / 2;
   const py = valign === "top" ? y : valign === "bottom" ? y + h - ph : y + (h - ph) / 2;
   s.addImage({ path: file, x: px, y: py, w: pw, h: ph, altText: alt });
+  return { x: px, y: py, w: pw, h: ph };
+}
+
+// Generated asset (flowchart, isometric/3D illustration, custom diagram) from an SVG string you write.
+// Build the SVG with palette() colours only (main, light, deep, tint + black/white), Arial text, square corners,
+// strokes 1-1.5 px per 96 px, no filters (no shadows, glows, blur). Placed "contain" inside the rect.
+async function svgAsset(s, { x, y, w, h }, svg, { align = "center", valign = "middle", alt = "generated diagram", scale = 3 } = {}) {
+  const buf = await sharp(Buffer.from(svg), { density: 72 * scale }).png().toBuffer();
+  const m = await sharp(buf).metadata();
+  const r = Math.min(w / m.width, h / m.height), pw = m.width * r, ph = m.height * r;
+  const px = align === "left" ? x : align === "right" ? x + w - pw : x + (w - pw) / 2;
+  const py = valign === "top" ? y : valign === "bottom" ? y + h - ph : y + (h - ph) / 2;
+  s.addImage({ data: "image/png;base64," + buf.toString("base64"), x: px, y: py, w: pw, h: ph, altText: alt });
   return { x: px, y: py, w: pw, h: ph };
 }
 
@@ -521,9 +560,11 @@ async function quadrant(s, { x, y, w, h }, { xAxis, yAxis, quads, xLow = "Rendah
   for (let i = 0; i < 4; i++) {
     const q = quads[i], qx = gx + (i % 2) * (qw + g), qy = y + Math.floor(i / 2) * (qh + g), c = q.highlight ? WHITE : INK;
     if (q.highlight) await grad(s, qx, qy, qw, qh); else box(s, qx, qy, qw, qh, i % 3 === 0 ? { fill: P.tint, noLine: true } : {});
-    await ring(s, q.icon, qx + 0.15, qy + 0.15, 0.46);
-    T(s, q.title, { x: qx + 0.72, y: qy + 0.15, w: qw - 0.85, h: 0.46, fontSize: 11.5, bold: true, color: c });
-    T(s, q.text, { x: qx + 0.15, y: qy + 0.7, w: qw - 0.3, h: qh - 0.8, fontSize: 9.5, color: c, valign: "top" });
+    // head row (ring + title) and text are centred as one group in the quadrant
+    const tH = textH(q.text, qw - 0.3, 10) + 0.04, gH = 0.46 + 0.1 + tH, gy = qy + Math.max(0.12, (qh - gH) / 2);
+    await ring(s, q.icon, qx + 0.15, gy, 0.46);
+    T(s, q.title, { x: qx + 0.72, y: gy, w: qw - 0.85, h: 0.46, fontSize: 11.5, bold: true, color: c });
+    T(s, q.text, { x: qx + 0.15, y: gy + 0.56, w: qw - 0.3, h: tH, fontSize: 10, color: c });
   }
 }
 
@@ -551,8 +592,14 @@ async function hubSpoke(s, { x, y, w, h }, { center, items }) {
   items.forEach((it, i) => { const left = i < L, k = left ? i : i - L, m = left ? L : R; pos.push({ it, left, iy: y + (k + 0.5) * h / m }); });
   for (const p of pos) line2(s, p.left ? x + colW + 0.5 : x + w - colW - 0.5, p.iy, cx, cy, { color: P.main });
   s.addShape(pres.shapes.OVAL, { x: cx - d / 2, y: cy - d / 2, w: d, h: d, fill: { color: P.main }, line: { color: WHITE, width: 3 } });
-  await icon(s, center.icon, cx - 0.25, cy - d / 2 + d * 0.22, 0.5, WHITE);
-  T(s, center.title, { x: cx - d / 2 + 0.15, y: cy - 0.05, w: d - 0.3, h: d * 0.3, fontSize: 12, bold: true, color: WHITE, align: "center", valign: "top" });
+  // logo centres sit on a white disc so the brand keeps its own colours on the accent circle
+  const k = isLogo(center.icon) ? 0.62 : 0.5, inner = d * 0.72;
+  if (isLogo(center.icon)) {
+    const tw = inner, th = textH(center.title, tw, 12), gh = k + 0.24 + 0.08 + th, gy = cy - gh / 2;
+    s.addShape(pres.shapes.OVAL, { x: cx - (k + 0.24) / 2, y: gy, w: k + 0.24, h: k + 0.24, fill: { color: WHITE }, line: { type: "none" } });
+    await icon(s, center.icon, cx - k / 2, gy + 0.12, k);
+    T(s, center.title, { x: cx - tw / 2, y: gy + k + 0.32, w: tw, h: th + 0.02, fontSize: 12, bold: true, color: WHITE, align: "center" });
+  } else await vstack(s, { x: cx - inner / 2, y: cy - inner / 2, w: inner, h: inner }, [{ icon: center.icon, k, color: WHITE }, { text: center.title, pt: 12, bold: true, color: WHITE }], { gap: 0.1 });
   for (const p of pos) {
     const rx = p.left ? x + colW : x + w - colW - 0.5;
     await ring(s, p.it.icon, rx, p.iy - 0.25, 0.5);
@@ -679,8 +726,8 @@ async function logicTree(s, { x, y, w, h }, { root, branches, gap = 0.14 }) {
   const bcy = branches.map((_, i) => y + i * (bandH + gap) + bandH / 2), m1 = x + rw + cg / 2;
   hline(s, x + rw, y + h / 2, cg / 2, { color: INK, w: 1 }); vline(s, m1, bcy[0], bcy[nb - 1] - bcy[0], { color: INK, w: 1 });
   await grad(s, x, ry, rw, rh);
-  await icon(s, root.icon, x + 0.15, ry + 0.15, 0.36, WHITE);
-  T(s, twoLine(root.title, root.text || "", { a: 12, b: 9.5 }), { x: x + 0.15, y: ry + 0.58, w: rw - 0.3, h: rh - 0.7, color: WHITE, valign: "top" });
+  await vstack(s, { x: x + 0.15, y: ry, w: rw - 0.3, h: rh }, [{ icon: root.icon, k: 0.36, color: WHITE },
+    { text: root.title, pt: 12, bold: true, color: WHITE }, { text: root.text, pt: 9.5, color: WHITE }], { align: "left", gap: 0.08 });
   for (let i = 0; i < nb; i++) {
     const b = branches[i], by = y + i * (bandH + gap), bx = x + rw + cg, bh = Math.min(bandH, 0.95);
     hline(s, m1, bcy[i], cg / 2, { color: INK, w: 1 });
@@ -715,17 +762,215 @@ async function iconList(s, { x, y, w, h }, { title, head = "grad", rows: rs, tot
   if (total) { hline(s, x, y + h - tH - 0.04, w, { color: INK, w: 1 }); T(s, [{ text: total.label + "  ", options: { bold: true } }, { text: total.value, options: { bold: true, color: P.main } }], { x: x + 0.12, y: y + h - tH, w: w - 0.24, h: tH, fontSize: 11, align: hasV ? "right" : "left" }); }
 }
 
+// ================================================================ V3: MORE VARIETY, REAL ASSETS
+// Icon grid: N x M tiles, each with a ring, bold title and short text, centred in its tile. items: [{icon, title, text, highlight}]
+// style: "outline" (boxed tiles) | "tint" (checkerboard tint) | "plain" (thin rules between tiles, no boxes)
+async function iconGrid(s, { x, y, w, h }, { title, head = "grad", cols: nc = 3, items, style = "outline" }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), plain = style === "plain", g = plain ? 0 : 0.1;
+  const nr = Math.ceil(items.length / nc), tw = (w - g * (nc - 1)) / nc, th = (y + h - top - g * (nr - 1)) / nr;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i], c = i % nc, r = Math.floor(i / nc), tx = x + c * (tw + g), ty = top + r * (th + g), col = it.highlight ? WHITE : INK;
+    if (it.highlight) await grad(s, tx, ty, tw, th);
+    else if (style === "outline") box(s, tx, ty, tw, th);
+    else if (style === "tint") box(s, tx, ty, tw, th, (c + r) % 2 === 0 ? { fill: P.tint, noLine: true } : {});
+    if (plain) { if (c) vline(s, tx, ty + 0.12, th - 0.24); if (r) hline(s, tx + 0.12, ty, tw - 0.24); }
+    await vstack(s, { x: tx + 0.15, y: ty + 0.06, w: tw - 0.3, h: th - 0.12 }, [{ icon: it.icon, k: Math.min(0.56, th * 0.3), ring: true },
+      { text: it.title, pt: 11.5, bold: true, color: col }, { text: it.text, pt: 10, color: col }], { gap: 0.08 });
+  }
+}
+
+// Staircase: maturity levels or a build-up as square columns rising left to right; the highlighted (default: last) step is gradient.
+// steps: [{icon, title, text, highlight}] (3-5). Title and text sit right above each column, centred.
+async function stairs(s, { x, y, w, h }, { title, head = "none", steps }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), n = steps.length, g = 0.1, cw = (w - g * (n - 1)) / n, H = y + h - top;
+  const band = Math.min(1.3, H * 0.38), maxH = H - band, minH = Math.min(maxH, Math.max(1.3, maxH * 0.35)); // 1.3 in fits ring + number
+  const anyHi = steps.some((st) => st.highlight);
+  for (let i = 0; i < n; i++) {
+    const st = steps[i], colH = minH + (maxH - minH) * (n > 1 ? i / (n - 1) : 1), cx = x + i * (cw + g), cy = y + h - colH;
+    const hi = anyHi ? !!st.highlight : i === n - 1;
+    if (hi) await grad(s, cx, cy, cw, colH); else box(s, cx, cy, cw, colH, { fill: P.tint, lw: 0.75 });
+    await ring(s, st.icon, cx + (cw - 0.52) / 2, cy + 0.16, 0.52);
+    T(s, String(i + 1).padStart(2, "0"), { x: cx, y: y + h - 0.5, w: cw, h: 0.42, fontSize: 18, bold: true, color: hi ? WHITE : P.main, align: "center" });
+    await vstack(s, { x: cx + 0.05, y: cy - band, w: cw - 0.1, h: band - 0.06 }, [{ text: st.title, pt: 11.5, bold: true }, { text: st.text, pt: 9.5 }], { gap: 0.04 });
+  }
+}
+
+// Photo panel: a REAL picture (product shot, software screenshot, place, object) in a thin frame, with a caption band and 2-4 icon points.
+// layout: "stack" (picture on top, points below) | "side" (picture left, points right). points: [{icon, title, text}]
+async function photoPanel(s, { x, y, w, h }, { file, title, head = "line", caption, points = [], layout = "stack", picW = 0.56 }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), H = y + h - top;
+  let pic, pts;
+  if (layout === "side") { const pw = w * picW; pic = { x, y: top, w: pw, h: H }; pts = { x: x + pw + 0.22, y: top, w: w - pw - 0.22, h: H }; }
+  else { const ph = points.length ? Math.min(0.5 * points.length, H * 0.42) : 0; pic = { x, y: top, w, h: H - ph - (ph ? 0.12 : 0) }; pts = { x, y: y + h - ph, w, h: ph }; }
+  const capH = caption ? 0.32 : 0;
+  box(s, pic.x, pic.y, pic.w, pic.h, { line: RULE, lw: 0.75 });
+  await picture(s, { x: pic.x + 0.12, y: pic.y + 0.12, w: pic.w - 0.24, h: pic.h - 0.24 - capH }, file, { alt: caption || title || "" });
+  if (caption) { box(s, pic.x, pic.y + pic.h - capH, pic.w, capH, { fill: P.tint, noLine: true }); T(s, caption, { x: pic.x + 0.12, y: pic.y + pic.h - capH, w: pic.w - 0.24, h: capH, fontSize: 9, italic: true }); }
+  if (!points.length) return;
+  const rh = pts.h / points.length;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i], ry = pts.y + i * rh;
+    await ring(s, p.icon, pts.x, ry + (rh - 0.42) / 2, 0.42);
+    T(s, p.title ? twoLine(p.title, p.text || "", { a: 11, b: 9.5 }) : p.text, { x: pts.x + 0.54, y: ry, w: pts.w - 0.56, h: rh, fontSize: 10 });
+    if (i < points.length - 1) hline(s, pts.x, ry + rh, pts.w);
+  }
+}
+
+// Logo wall: grid of tiles, each a brand logo ("contain", centred) over its name and an optional one-line role.
+// items: [{file, label, text, highlight}]. Use for ecosystems, integrations, tool stacks, partners, competitors.
+async function logoWall(s, { x, y, w, h }, { title, head = "tint", cols: nc = 4, items }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), g = 0.1, nr = Math.ceil(items.length / nc);
+  const tw = (w - g * (nc - 1)) / nc, th = (y + h - top - g * (nr - 1)) / nr, labH = items.some((it) => it.text) ? 0.52 : 0.32;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i], tx = x + (i % nc) * (tw + g), ty = top + Math.floor(i / nc) * (th + g);
+    box(s, tx, ty, tw, th, it.highlight ? { fill: P.tint, lw: 1.25 } : { line: RULE, lw: 0.75 });
+    const area = th - labH - 0.26, lh = Math.min(area, 1.25); // logos stay logo-sized, centred in the tile, not blown up
+    await picture(s, { x: tx + 0.3, y: ty + 0.14 + (area - lh) / 2, w: tw - 0.6, h: lh }, it.file, { alt: it.label || "logo" });
+    hline(s, tx + 0.12, ty + th - labH - 0.04, tw - 0.24);
+    T(s, it.text ? twoLine(it.label || "", it.text, { a: 10.5, b: 9 }) : it.label || "", { x: tx + 0.08, y: ty + th - labH, w: tw - 0.16, h: labH - 0.04, fontSize: 10.5, bold: !it.text, align: "center" });
+  }
+}
+
+// ================================================================ V3b: CONSULTING STAPLES
+// Executive summary / argument list: numbered action statements, each with its support and an optional tag on the right.
+// rows: [{icon, lead, text, tag}]; the first row can be emphasised with emphasis: 0 (gradient band). Use 3-5 rows.
+async function argumentList(s, { x, y, w, h }, { title, head = "line", rows: rs, emphasis = -1, tagW = 1.6 }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), g = 0.08, rh = (y + h - top - g * (rs.length - 1)) / rs.length;
+  const hasTag = rs.some((r) => r.tag);
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], ry = top + i * (rh + g), em = i === emphasis, c = em ? WHITE : INK;
+    if (em) await grad(s, x, ry, w, rh); else box(s, x, ry, w, rh, i % 2 ? { line: RULE, lw: 0.75 } : { fill: P.tint, noLine: true });
+    numSquare(s, String(i + 1), x, ry, Math.min(rh, 0.5));
+    if (r.icon) await icon(s, r.icon, x + 0.66, ry + (rh - 0.3) / 2, 0.3, em ? WHITE : P.main);
+    const tx = x + (r.icon ? 1.1 : 0.7), tw = w - (tx - x) - (hasTag ? tagW + 0.15 : 0.15);
+    T(s, [{ text: r.lead, options: { bold: true, fontSize: 12, breakLine: !!r.text } }, ...(r.text ? [{ text: r.text, options: { fontSize: 10 } }] : [])], { x: tx, y: ry, w: tw, h: rh, color: c });
+    if (r.tag) { vline(s, x + w - tagW - 0.05, ry + 0.1, rh - 0.2, { color: em ? WHITE : RULE }); T(s, r.tag, { x: x + w - tagW, y: ry, w: tagW - 0.12, h: rh, fontSize: 10, bold: true, color: em ? WHITE : P.main, align: "center" }); }
+  }
+}
+
+// House framework: roof (ambition, gradient band), pillars (workstreams), foundation (enablers band). Classic strategy "temple".
+// roof: {title, text}; pillars: [{icon, title, bullets: [text]}] (3-5); base: [{icon, text}] (2-4)
+async function house(s, { x, y, w, h }, { roof, pillars, base }) {
+  const roofH = 0.62, baseH = base && base.length ? 0.55 : 0, g = 0.1, n = pillars.length;
+  await grad(s, x, y, w, roofH);
+  T(s, [{ text: roof.title + (roof.text ? "  " : ""), options: { bold: true, fontSize: 13 } }, ...(roof.text ? [{ text: roof.text, options: { fontSize: 10.5 } }] : [])], { x: x + 0.2, y, w: w - 0.4, h: roofH, color: WHITE, align: "center" });
+  const py = y + roofH + g, ph = h - roofH - baseH - g * (baseH ? 2 : 1), pw = (w - 0.3 - g * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const p = pillars[i], px = x + 0.15 + i * (pw + g);
+    box(s, px, py, pw, ph);
+    await ring(s, p.icon, px + (pw - 0.5) / 2, py + 0.14, 0.5);
+    T(s, p.title, { x: px + 0.08, y: py + 0.7, w: pw - 0.16, h: 0.4, fontSize: 11.5, bold: true, align: "center" });
+    hline(s, px + 0.15, py + 1.12, pw - 0.3, { color: P.main, w: 1 });
+    const bt = py + 1.2, bh = Math.min(0.5, (ph - 1.3) / p.bullets.length), b0 = bt + (py + ph - 0.08 - bt - bh * p.bullets.length) / 2;
+    p.bullets.forEach((b, j) => { arrowMark(s, px + 0.06, b0 + j * bh, bh, { w: 0.22, fontSize: 9 }); T(s, b, { x: px + 0.3, y: b0 + j * bh, w: pw - 0.38, h: bh, fontSize: 9.5 }); });
+  }
+  if (!baseH) return;
+  const by = y + h - baseH, bw = w / base.length;
+  box(s, x, by, w, baseH, { fill: P.tint, noLine: true });
+  for (let i = 0; i < base.length; i++) {
+    const bx = x + i * bw;
+    if (i) vline(s, bx, by + 0.1, baseH - 0.2, { color: WHITE, w: 1.5 });
+    await icon(s, base[i].icon, bx + 0.18, by + (baseH - 0.26) / 2, 0.26, P.main);
+    T(s, base[i].text, { x: bx + 0.55, y: by, w: bw - 0.65, h: baseH, fontSize: 10, bold: true });
+  }
+}
+
+// Heatmap: rows x columns, each cell shaded by level 0-3 (white, tint, main, deep) with optional short text; legend below.
+// cols: [..]; rows: [{icon, label, cells: [level | {v, text}]}]; legend: [4 labels for levels 0-3]
+async function heatmap(s, { x, y, w, h }, { title, head = "none", cols: hd, rows: rs, legend = ["None", "Low", "Medium", "High"], labelW = 2.4 }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), headH = 0.42, legH = 0.32, g = 0.05;
+  const cw = (w - labelW) / hd.length, rh = (y + h - top - headH - legH - 0.08) / rs.length;
+  const fill = [WHITE, P.tint, P.main, P.deep], fg = [INK, INK, WHITE, WHITE];
+  hd.forEach((c, j) => T(s, c, { x: x + labelW + j * cw, y: top, w: cw, h: headH, fontSize: 9.5, bold: true, align: "center", valign: "bottom" }));
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], ry = top + headH + 0.04 + i * rh;
+    let tx = x; if (r.icon) { await icon(s, r.icon, x, ry + (rh - 0.24) / 2, 0.24, P.main); tx += 0.36; }
+    T(s, r.label, { x: tx, y: ry, w: labelW - (tx - x) - 0.1, h: rh, fontSize: 10, bold: true });
+    r.cells.forEach((cell, j) => {
+      const v = typeof cell === "object" ? cell.v : cell, t = typeof cell === "object" ? cell.text : "";
+      box(s, x + labelW + j * cw + g / 2, ry + g / 2, cw - g, rh - g, v === 0 ? { line: RULE, lw: 0.75 } : { fill: fill[v], noLine: true });
+      if (t) T(s, t, { x: x + labelW + j * cw + 0.06, y: ry, w: cw - 0.12, h: rh, fontSize: 9, bold: v >= 2, color: fg[v], align: "center" });
+    });
+  }
+  const ly = y + h - legH; let lx = x + w;
+  for (let k = 3; k >= 0; k--) { lx -= 1.25; box(s, lx, ly + 0.08, 0.3, legH - 0.16, k === 0 ? { line: RULE, lw: 0.75 } : { fill: fill[k], noLine: true }); T(s, legend[k], { x: lx + 0.36, y: ly, w: 0.86, h: legH, fontSize: 9 }); }
+}
+
+// Stacked columns: mix or share per group (100% or absolute). series: 2-4 legend names; items: [{label, values: [...], total}]
+// Segments use deep, main, tint and white (outlined), in that order; the value prints inside when the segment is tall enough.
+async function stackedBars(s, { x, y, w, h }, { title, head = "grad", series, items, percent = true, note, unit = "%" }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), noteH = note ? 0.3 : 0, legH = 0.3, labH = 0.42, totH = percent ? 0 : 0.26;
+  const fills = [P.deep, P.main, P.tint, WHITE], fg = [WHITE, WHITE, INK, INK];
+  let lx = x; series.forEach((sr, k) => { box(s, lx, top + 0.08, 0.16, 0.16, k === 3 ? { line: INK, lw: 0.75 } : { fill: fills[k], noLine: true }); T(s, sr, { x: lx + 0.22, y: top, w: 1.7, h: legH, fontSize: 9 }); lx += 1.95; });
+  const base = y + h - noteH - labH, ah = base - top - legH - 0.1 - totH, n = items.length, cw = w / n, bw = Math.min(1.1, cw * 0.58);
+  const M = percent ? 100 : Math.max(...items.map((it) => it.values.reduce((a, b) => a + b, 0)));
+  hline(s, x, base, w, { color: INK, w: 1 });
+  for (let i = 0; i < n; i++) {
+    const it = items[i], sum = it.values.reduce((a, b) => a + b, 0), bx = x + i * cw + (cw - bw) / 2;
+    let cy = base;
+    it.values.forEach((v, k) => {
+      const share = percent ? (v / sum) * 100 : v, sh = ah * share / M; cy -= sh;
+      box(s, bx, cy, bw, sh, k === 3 ? { line: INK, lw: 0.75 } : { fill: fills[k], line: WHITE, lw: 0.75 });
+      if (sh > 0.24) T(s, percent ? Math.round(share) + unit : String(v), { x: bx, y: cy, w: bw, h: sh, fontSize: 9.5, bold: true, color: fg[k], align: "center" });
+    });
+    if (!percent) T(s, it.total ?? String(sum), { x: x + i * cw, y: cy - totH, w: cw, h: totH, fontSize: 10, bold: true, align: "center" });
+    T(s, it.label, { x: x + i * cw + 0.04, y: base + 0.05, w: cw - 0.08, h: labH - 0.05, fontSize: 9.5, align: "center", valign: "top" });
+  }
+  if (note) T(s, note, { x, y: y + h - noteH, w, h: noteH, fontSize: 9, italic: true });
+}
+
+// Bubble chart: options placed on two axes (0-1 each), bubble area = size; dashed mid-lines split it into four zones.
+// items: [{label, x, y, size, highlight}]; size is relative (largest = biggest bubble). Full circles only.
+async function bubbleChart(s, { x, y, w, h }, { title, head = "none", xAxis, yAxis, items, xLow = "Low", xHigh = "High", yLow = "Low", yHigh = "High", zones }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), ax = 0.5, gx = x + ax, gy = top, gw = w - ax, gh = y + h - top - 0.42;
+  s.addShape(pres.shapes.LINE, { x: x + 0.38, y: gy, w: 0, h: gh, line: { color: INK, width: 1, beginArrowType: "triangle" } });
+  s.addShape(pres.shapes.LINE, { x: gx, y: gy + gh + 0.08, w: gw, h: 0, line: { color: INK, width: 1, endArrowType: "triangle" } });
+  T(s, yAxis, { x: x + 0.15 - gh / 2, y: gy + gh / 2 - 0.13, w: gh, h: 0.26, rotate: 270, fontSize: 10, bold: true, align: "center" });
+  T(s, xAxis, { x: gx, y: gy + gh + 0.12, w: gw, h: 0.28, fontSize: 10, bold: true, align: "center" });
+  T(s, xLow, { x: gx, y: gy + gh + 0.12, w: 1.2, h: 0.28, fontSize: 9 }); T(s, xHigh, { x: gx + gw - 1.2, y: gy + gh + 0.12, w: 1.2, h: 0.28, fontSize: 9, align: "right" });
+  T(s, yHigh, { x, y: gy, w: 0.32, h: 0.5, fontSize: 9, rotate: 270, align: "center" }); T(s, yLow, { x, y: gy + gh - 0.5, w: 0.32, h: 0.5, fontSize: 9, rotate: 270, align: "center" });
+  vline(s, gx + gw / 2, gy, gh, { dash: "dash" }); hline(s, gx, gy + gh / 2, gw, { dash: "dash" });
+  if (zones) zones.forEach((z, i) => T(s, z, { x: gx + (i % 2) * gw / 2 + 0.1, y: gy + Math.floor(i / 2) * gh / 2 + 0.06, w: gw / 2 - 0.2, h: 0.26, fontSize: 9, italic: true, color: MUTED, align: i % 2 ? "right" : "left" }));
+  const M = Math.max(...items.map((it) => it.size)), dMax = Math.min(1.3, gh * 0.3);
+  for (const it of items) {
+    const d = Math.max(0.3, dMax * Math.sqrt(it.size / M)), cx = gx + 0.2 + it.x * (gw - 0.4), cy = gy + 0.2 + (1 - it.y) * (gh - 0.4);
+    s.addShape(pres.shapes.OVAL, { x: cx - d / 2, y: cy - d / 2, w: d, h: d, fill: { color: it.highlight ? P.main : P.tint }, line: { color: P.main, width: 1 } });
+    const right = it.x < 0.7;
+    T(s, it.label, { x: right ? cx + d / 2 + 0.06 : cx - d / 2 - 1.86, y: cy - 0.2, w: 1.8, h: 0.4, fontSize: 9.5, bold: !!it.highlight, align: right ? "left" : "right" });
+  }
+}
+
+// Slope chart: each item's value at two points (before/after, two years); highlighted lines in accent, others grey.
+// items: [{label, a, b, aText, bText, highlight}]
+async function slope(s, { x, y, w, h }, { title, head = "none", left, right, items, max, labelW: lw0 = 2.3 }) {
+  const labelW = Math.min(lw0, w * 0.27); // keep at least ~40% of the width for the slopes themselves
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), hh = 0.34, x1 = x + labelW + 0.55, x2 = x + w - labelW - 0.55;
+  T(s, left, { x: x1 - 0.8, y: top, w: 1.6, h: hh, fontSize: 11, bold: true, align: "center" }); T(s, right, { x: x2 - 0.8, y: top, w: 1.6, h: hh, fontSize: 11, bold: true, align: "center" });
+  const gy = top + hh + 0.2, gh = y + h - gy - 0.15, vals = items.flatMap((i) => [i.a, i.b]), M = max || Math.max(...vals), m = Math.min(0, ...vals);
+  const Y = (v) => gy + gh - (gh * (v - m)) / (M - m || 1);
+  vline(s, x1, gy - 0.1, gh + 0.2, { color: INK, w: 1 }); vline(s, x2, gy - 0.1, gh + 0.2, { color: INK, w: 1 });
+  for (const it of [...items].sort((p, q) => !!p.highlight - !!q.highlight)) {
+    const c = it.highlight ? P.main : RULE, ya = Y(it.a), yb = Y(it.b);
+    line2(s, x1, ya, x2, yb, { color: c, w: it.highlight ? 2.25 : 1.25 });
+    for (const [xx, yy] of [[x1, ya], [x2, yb]]) s.addShape(pres.shapes.OVAL, { x: xx - 0.07, y: yy - 0.07, w: 0.14, h: 0.14, fill: { color: it.highlight ? P.main : WHITE }, line: { color: it.highlight ? P.main : MUTED, width: 1 } });
+    T(s, [{ text: (it.aText ?? String(it.a)) + "  ", options: { bold: true } }, { text: it.label }], { x: x, y: ya - 0.14, w: labelW + 0.45, h: 0.28, fontSize: 9.5, align: "right", color: it.highlight ? P.main : INK });
+    T(s, [{ text: (it.bText ?? String(it.b)) + "  ", options: { bold: true } }, { text: it.label }], { x: x2 + 0.12, y: yb - 0.14, w: labelW + 0.45, h: 0.28, fontSize: 9.5, color: it.highlight ? P.main : INK });
+  }
+}
+
 module.exports = {
   PALETTES, INK, WHITE, RULE, MUTED, L, tb, CONTENT,
   createDeck, palette: () => P,
   // layout helpers
   cols, rows, rowsFixed,
   // primitives
-  T, box, hline, vline, line2, icon, grad, header, blockHead, ring, numSquare, twoLine, arrowMark, clean, noteBox,
+  T, box, hline, vline, line2, icon, isLogo, grad, header, blockHead, ring, numSquare, twoLine, arrowMark, clean, noteBox, vstack, textH,
   // blocks (v1)
   kpiStrip, statusTable, timeline, chain, matrix, stackPanel, cardGrid, numberStrip, verdictStrip, butterfly, noteTiles, callout, flowRows,
-  picture, assetStrip,
+  picture, assetStrip, svgAsset,
   // blocks (v2)
   processH, barCompare, barRank, columnChart, waterfall, quadrant, pyramid, hubSpoke, table, heroStat, quoteWall, gantt, scoreGrid,
   sideBySide, logicTree, iconList,
+  // blocks (v3)
+  iconGrid, stairs, photoPanel, logoWall, argumentList, house, heatmap, stackedBars, bubbleChart, slope,
 };

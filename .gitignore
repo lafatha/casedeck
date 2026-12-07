@@ -5,3 +5,4 @@ node_modules/
 *.jpg
 img/
 .DS_Store
+!examples/**/*.png
