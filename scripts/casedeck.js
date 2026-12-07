@@ -125,20 +125,24 @@ async function applyThemeColors(file) {
 // Every block takes (slide, rect {x,y,w,h}, data). Keep text short: blocks do not auto-shrink.
 
 // KPI strip: tinted band, 3-5 big numbers with icon rings and vertical separators.
-async function kpiStrip(s, { x, y, w, h = 0.92 }, items) {
-  box(s, x, y, w, h, { fill: P.tint, noLine: true });
-  const cw = w / items.length;
+// style: "tint" (default) | "outline" | "grad" (white text) | "plain" (rule above and below only)
+async function kpiStrip(s, { x, y, w, h = 0.92 }, items, { style = "tint" } = {}) {
+  if (style === "grad") await grad(s, x, y, w, h);
+  else if (style === "plain") { hline(s, x, y, w, { color: INK, w: 1 }); hline(s, x, y + h, w, { color: INK, w: 1 }); }
+  else box(s, x, y, w, h, style === "outline" ? {} : { fill: P.tint, noLine: true });
+  const cw = w / items.length, c = style === "grad" ? WHITE : INK;
   for (let i = 0; i < items.length; i++) {
     const it = items[i], cx = x + i * cw;
-    if (i) vline(s, cx, y + 0.14, h - 0.28);
-    await ring(s, it.icon, cx + 0.2, y + (h - 0.5) / 2, 0.5);
-    T(s, twoLine(it.value, it.label, { a: 18 }), { x: cx + 0.82, y: y + 0.04, w: cw - 0.9, h: h - 0.08 });
+    if (i) s.addShape(pres.shapes.LINE, { x: cx, y: y + 0.14, w: 0, h: h - 0.28, line: { color: style === "grad" ? WHITE : RULE, width: 0.75 } });
+    if (style === "grad") await icon(s, it.icon, cx + 0.22, y + (h - 0.4) / 2, 0.4, WHITE);
+    else await ring(s, it.icon, cx + 0.2, y + (h - 0.5) / 2, 0.5);
+    T(s, twoLine(it.value, it.label, { a: 18 }), { x: cx + 0.82, y: y + 0.04, w: cw - 0.9, h: h - 0.08, color: c });
   }
 }
 
 // Status table: icon + item + filled/outlined status chip. items: [{icon, text, ok}]
-async function statusTable(s, { x, y, w, h }, { title, colItem = "Item", colStatus = "Status", yes = "Sudah", no = "Belum", items }) {
-  await header(s, { x, y, w }, title);
+async function statusTable(s, { x, y, w, h }, { title, head = "grad", colItem = "Item", colStatus = "Status", yes = "Sudah", no = "Belum", items }) {
+  if (!(await blockHead(s, { x, y, w }, title, head))) { y -= 0.38; h += 0.38; }
   T(s, colItem, { x, y: y + 0.38, w: w - 1.2, h: 0.24, bold: true });
   T(s, colStatus, { x: x + w - 1.05, y: y + 0.38, w: 1.0, h: 0.24, bold: true, align: "center" });
   hline(s, x, y + 0.63, w, { color: INK, w: 1 });
@@ -154,8 +158,8 @@ async function statusTable(s, { x, y, w, h }, { title, colItem = "Item", colStat
 }
 
 // Vertical timeline: icon rings on a colored spine. steps: [{icon, title, text}], optional note (tinted box at bottom).
-async function timeline(s, { x, y, w, h }, { title, steps, note }) {
-  await header(s, { x, y, w }, title);
+async function timeline(s, { x, y, w, h }, { title, head = "grad", steps, note }) {
+  if (!(await blockHead(s, { x, y, w }, title, head))) { y -= 0.45; h += 0.45; }
   const avail = h - 0.45 - (note ? 0.5 : 0), sh = avail / steps.length;
   s.addShape(pres.shapes.LINE, { x: x + 0.42, y: y + 0.45 + sh / 2, w: 0, h: sh * (steps.length - 1), line: { color: P.main, width: 1.5 } });
   for (let i = 0; i < steps.length; i++) {
@@ -167,8 +171,8 @@ async function timeline(s, { x, y, w, h }, { title, steps, note }) {
 }
 
 // Cause chain: outlined boxes joined by down arrows, ending in a gradient result box. steps: [{title, text}], result: {title, text}
-async function chain(s, { x, y, w, h }, { title, steps, result, note }) {
-  await header(s, { x, y, w }, title);
+async function chain(s, { x, y, w, h }, { title, head = "grad", steps, result, note }) {
+  if (!(await blockHead(s, { x, y, w }, title, head))) { y -= 0.45; h += 0.45; }
   const n = steps.length + 1, gap = 0.3, avail = h - 0.45 - (note ? 0.5 : 0), bh = (avail - gap * (n - 1)) / n;
   for (let i = 0; i < steps.length; i++) {
     const by = y + 0.45 + i * (bh + gap);
@@ -209,8 +213,8 @@ async function matrix(s, { x, y, w, h }, { labelW = 1.45, headH = 0.72, bands, c
 }
 
 // Stack panel: header + stacked rows (icon ring, bold title, text, italic note). Optional tinted footnote.
-async function stackPanel(s, { x, y, w, h }, { title, rows, footnote }) {
-  await header(s, { x, y, w, h: 0.42 }, title);
+async function stackPanel(s, { x, y, w, h }, { title, head = "grad", rows, footnote }) {
+  if (!(await blockHead(s, { x, y, w, h: 0.42 }, title, head))) { y -= 0.5; h += 0.5; }
   const avail = h - 0.5 - (footnote ? 0.45 : 0), rh = avail / rows.length;
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i], ry = y + 0.5 + i * rh;
@@ -225,15 +229,18 @@ async function stackPanel(s, { x, y, w, h }, { title, rows, footnote }) {
 
 // Card grid: outlined cards, number square in the corner, dashed rule, icon bullets, right-aligned footer.
 // cards: [{num, title, bullets: [{icon, text, italic}], footer: [{text, bold}] | "..."}]
-async function cardGrid(s, { x, y, w, h }, { cols = 2, cards }) {
+// mark: "num" (number square, default) | "ring" (card.icon in a circle) | "fill" (whole card head tinted, no number)
+async function cardGrid(s, { x, y, w, h }, { cols = 2, cards, mark = "num" }) {
   const g = 0.1, rows = Math.ceil(cards.length / cols), cw = (w - g * (cols - 1)) / cols, ch = (h - g * (rows - 1)) / rows;
   for (let i = 0; i < cards.length; i++) {
     const c = cards[i], cx = x + (i % cols) * (cw + g), cy = y + Math.floor(i / cols) * (ch + g);
     box(s, cx, cy, cw, ch);
-    numSquare(s, c.num, cx, cy, 0.42);
-    T(s, c.title, { x: cx + 0.55, y: cy, w: cw - 0.65, h: 0.42, fontSize: 11.5, bold: true });
-    hline(s, cx + 0.12, cy + 0.5, cw - 0.24, { color: P.main, dash: "dash", w: 1 });
-    const bh = Math.min(0.32, (ch - 0.9) / c.bullets.length);
+    if (mark === "ring") await ring(s, c.icon, cx + 0.06, cy + 0.04, 0.4);
+    else if (mark === "fill") { box(s, cx, cy, cw, 0.46, { fill: P.tint, noLine: true }); if (c.icon) await icon(s, c.icon, cx + 0.14, cy + 0.11, 0.24, P.main); }
+    else numSquare(s, c.num, cx, cy, 0.42);
+    T(s, c.title, { x: cx + (mark === "fill" && !c.icon ? 0.14 : 0.55), y: cy, w: cw - 0.65, h: 0.42, fontSize: 11.5, bold: true });
+    if (mark !== "fill") hline(s, cx + 0.12, cy + 0.5, cw - 0.24, { color: P.main, dash: "dash", w: 1 });
+    const bh = Math.min(0.42, (ch - 0.9) / c.bullets.length);
     for (let j = 0; j < c.bullets.length; j++) {
       const b = c.bullets[j], by = cy + 0.58 + j * bh;
       await icon(s, b.icon, cx + 0.14, by + (bh - 0.2) / 2, 0.2);
@@ -309,8 +316,8 @@ async function callout(s, { x, y, w, h = 0.5 }, { icon: I = "TbKey", lead, text,
 
 // Diagnosis flow: rows of [label box] ¦ [cause] + [cause] ➜ [tinted outcome].
 // rows: [{icon, label, causes: [{icon,title,text},{...}], outcome: {icon,title,text}}]
-async function flowRows(s, { x, y, w, h }, { title, rows }) {
-  await header(s, { x, y, w, h: 0.34 }, title);
+async function flowRows(s, { x, y, w, h }, { title, head = "grad", rows }) {
+  if (!(await blockHead(s, { x, y, w, h: 0.34 }, title, head))) { y -= 0.48; h += 0.48; }
   const g = 0.15, rh = (h - 0.48 - g * (rows.length - 1)) / rows.length;
   const lw = w * 0.215, cw = w * 0.225, ow = w * 0.19;
   for (let i = 0; i < rows.length; i++) {
@@ -361,12 +368,364 @@ async function assetStrip(s, { x, y, w, h = 1.0 }, { title, items }) {
   }
 }
 
+// ================================================================ V2: LAYOUT HELPERS, HEADINGS, MORE BLOCKS
+// Content area as a rect, and helpers to cut any rect into columns/rows by weights.
+// cols(CONTENT, [1, 2]) -> two rects, the right one twice as wide. Use these to "pull" layouts around.
+const CONTENT = { x: 0.55, y: 1.58, w: 12.23, h: 4.92 };
+function cols(r, weights, gap = 0.25) {
+  const tot = weights.reduce((a, b) => a + b, 0), free = r.w - gap * (weights.length - 1);
+  let cx = r.x; return weights.map((k) => { const o = { x: cx, y: r.y, w: free * k / tot, h: r.h }; cx += o.w + gap; return o; });
+}
+function rows(r, weights, gap = 0.18) {
+  const tot = weights.reduce((a, b) => a + b, 0), free = r.h - gap * (weights.length - 1);
+  let cy = r.y; return weights.map((k) => { const o = { x: r.x, y: cy, w: r.w, h: free * k / tot }; cy += o.h + gap; return o; });
+}
+// Fixed-height cuts: rowsFixed(r, [0.92, null, 0.5]) -> null takes what is left.
+function rowsFixed(r, hs, gap = 0.18) {
+  const fixed = hs.filter((v) => v != null).reduce((a, b) => a + b, 0), nulls = hs.filter((v) => v == null).length;
+  const flex = (r.h - fixed - gap * (hs.length - 1)) / Math.max(1, nulls);
+  let cy = r.y; return hs.map((v) => { const o = { x: r.x, y: cy, w: r.w, h: v == null ? flex : v }; cy += o.h + gap; return o; });
+}
+
+// Block heading in five looks so panels do not all share the gradient bar.
+// style: "grad" (gradient bar, white text) | "tint" | "ink" (black bar) | "line" (bold text over black rule) | "none"
+// Returns the vertical space used (0 for none).
+async function blockHead(s, { x, y, w, h = 0.32 }, title, style = "grad") {
+  if (!title || style === "none") return 0;
+  if (style === "grad") await header(s, { x, y, w, h }, title);
+  else if (style === "tint" || style === "ink") {
+    box(s, x, y, w, h, { fill: style === "ink" ? INK : P.tint, noLine: true });
+    T(s, title, { x: x + 0.12, y, w: w - 0.24, h, fontSize: 12, bold: true, color: style === "ink" ? WHITE : INK });
+  } else { T(s, title, { x, y, w, h: h - 0.04, fontSize: 12, bold: true }); hline(s, x, y + h, w, { color: INK, w: 1 }); }
+  return h + 0.13;
+}
+const noteBox = (s, x, y, w, h, text) => { box(s, x, y, w, h, { fill: P.tint, noLine: true }); T(s, text, { x: x + 0.12, y, w: w - 0.24, h, fontSize: 9, italic: true }); };
+const line2 = (s, x1, y1, x2, y2, o = {}) => s.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1),
+  flipV: (x2 - x1) * (y2 - y1) < 0, line: { color: o.color || RULE, width: o.w || 0.75, dashType: o.dash } });
+
+// Horizontal process / timeline. marker: "ring" (icons on a line) | "num" (number squares on a line) | "chevron" (arrow bands, last one solid)
+// steps: [{icon, title, text}]; optional note band under the steps.
+async function processH(s, { x, y, w, h }, { title, head = "grad", steps, marker = "ring", note }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), n = steps.length, cw = w / n;
+  const noteH = note ? 0.42 : 0, md = marker === "chevron" ? 0.5 : 0.56, chev = marker === "chevron";
+  if (chev) {
+    for (let i = 0; i < n; i++) {
+      const cx = x + i * cw, last = i === n - 1;
+      s.addShape(i ? pres.shapes.CHEVRON : pres.shapes.PENTAGON, { x: cx, y: top, w: last ? cw : cw + 0.14, h: md, fill: { color: last ? P.main : P.tint }, line: { color: WHITE, width: 2 } });
+      T(s, steps[i].title, { x: cx + (i ? 0.3 : 0.14), y: top, w: cw - 0.5, h: md, fontSize: 11, bold: true, color: last ? WHITE : INK });
+    }
+  } else {
+    hline(s, x + cw / 2, top + md / 2, cw * (n - 1), { color: P.main, w: 1.5 });
+    for (let i = 0; i < n; i++) {
+      const cx = x + i * cw + (cw - md) / 2;
+      if (marker === "num") numSquare(s, String(i + 1).padStart(2, "0"), cx, top, md); else await ring(s, steps[i].icon, cx, top, md);
+    }
+  }
+  const ty = top + md + 0.14, th = y + h - noteH - ty - (note ? 0.08 : 0);
+  for (let i = 0; i < n; i++) {
+    const cx = x + i * cw, st = steps[i];
+    if (chev) {
+      let off = 0; if (st.icon) { await icon(s, st.icon, cx + 0.14, ty, 0.28, P.main); off = 0.38; }
+      T(s, st.text, { x: cx + 0.14, y: ty + off, w: cw - 0.28, h: th - off, fontSize: 9.5, valign: "top" });
+    } else T(s, twoLine(st.title, st.text, { b: 9.5 }), { x: cx + 0.08, y: ty, w: cw - 0.16, h: th, align: "center", valign: "top" });
+  }
+  if (note) noteBox(s, x, y + h - noteH, w, noteH, note);
+}
+
+// Paired horizontal bars per metric (before vs after, plan vs actual) with a change column on the right.
+// rows: [{icon, label, a, b, aText, bText, change}]; legend: [labelA, labelB]
+async function barCompare(s, { x, y, w, h }, { title, head = "grad", legend = ["Sebelum", "Sesudah"], rows: rs, max, changeLabel = "Perubahan", note }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head));
+  const lw = Math.min(2.6, w * 0.32), chw = 1.0, bx = x + lw + 0.1, bw = w - lw - 0.1 - chw - 0.75;
+  box(s, bx, top + 0.07, 0.14, 0.14, { fill: RULE, noLine: true }); T(s, legend[0], { x: bx + 0.2, y: top, w: 1.5, h: 0.28, fontSize: 9 });
+  box(s, bx + 1.7, top + 0.07, 0.14, 0.14, { fill: P.main, noLine: true }); T(s, legend[1], { x: bx + 1.9, y: top, w: 1.5, h: 0.28, fontSize: 9 });
+  T(s, changeLabel, { x: x + w - chw - 0.2, y: top, w: chw + 0.2, h: 0.28, fontSize: 9.5, bold: true, align: "right" });
+  const noteH = note ? 0.32 : 0, r0 = top + 0.34, rh = (y + h - noteH - r0) / rs.length;
+  const M = max || Math.max(...rs.flatMap((r) => [r.a, r.b]));
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], ry = r0 + i * rh, bh = Math.min(0.2, rh * 0.28);
+    let lx = x; if (r.icon) { await ring(s, r.icon, x, ry + (rh - 0.42) / 2, 0.42); lx = x + 0.52; }
+    T(s, r.label, { x: lx, y: ry, w: lw - (lx - x), h: rh, fontSize: 10, bold: true });
+    const y1 = ry + rh / 2 - bh - 0.03, y2 = ry + rh / 2 + 0.03, w1 = Math.max(0.04, bw * r.a / M), w2 = Math.max(0.04, bw * r.b / M);
+    box(s, bx, y1, w1, bh, { fill: RULE, noLine: true }); T(s, r.aText ?? String(r.a), { x: bx + w1 + 0.06, y: y1 - 0.04, w: 0.7, h: bh + 0.08, fontSize: 9 });
+    box(s, bx, y2, w2, bh, { fill: P.main, noLine: true }); T(s, r.bText ?? String(r.b), { x: bx + w2 + 0.06, y: y2 - 0.04, w: 0.7, h: bh + 0.08, fontSize: 9, bold: true });
+    if (r.change) T(s, r.change, { x: x + w - chw, y: ry, w: chw, h: rh, fontSize: 12, bold: true, color: P.main, align: "right" });
+    if (i < rs.length - 1) hline(s, x, ry + rh, w);
+  }
+  if (note) T(s, note, { x, y: y + h - noteH, w, h: noteH, fontSize: 9, italic: true });
+}
+
+// Ranked single bars (share, frequency, score). items: [{label, value, text, highlight}] in the order given.
+async function barRank(s, { x, y, w, h }, { title, head = "grad", items, max, unit = "", note }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head));
+  const noteH = note ? 0.32 : 0, lw = Math.min(2.8, w * 0.36), bx = x + lw + 0.1, bw = w - lw - 0.1 - 0.8;
+  const rh = (y + h - noteH - top) / items.length, M = max || Math.max(...items.map((i) => i.value));
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i], ry = top + i * rh, bh = Math.min(0.3, rh * 0.55), b1 = Math.max(0.04, bw * it.value / M);
+    T(s, it.label, { x, y: ry, w: lw, h: rh, fontSize: 10, bold: !!it.highlight });
+    if (it.highlight) await grad(s, bx, ry + (rh - bh) / 2, b1, bh); else box(s, bx, ry + (rh - bh) / 2, b1, bh, { fill: P.tint, lw: 0.75 });
+    T(s, it.text ?? `${it.value}${unit}`, { x: bx + b1 + 0.08, y: ry, w: 0.75, h: rh, fontSize: 10, bold: true });
+  }
+  if (note) T(s, note, { x, y: y + h - noteH, w, h: noteH, fontSize: 9, italic: true });
+}
+
+// Vertical columns: value on top, label under (trend by year, size by group). items: [{label, value, text, highlight}]
+async function columnChart(s, { x, y, w, h }, { title, head = "grad", items, max, note }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), noteH = note ? 0.32 : 0, labH = 0.42, valH = 0.28;
+  const base = y + h - noteH - labH, ah = base - top - valH, n = items.length, cw = w / n, bw = Math.min(0.95, cw * 0.55);
+  const M = max || Math.max(...items.map((i) => i.value));
+  hline(s, x, base, w, { color: INK, w: 1 });
+  for (let i = 0; i < n; i++) {
+    const it = items[i], bh = Math.max(0.03, ah * it.value / M), bx = x + i * cw + (cw - bw) / 2, by = base - bh;
+    if (it.highlight) await grad(s, bx, by, bw, bh); else box(s, bx, by, bw, bh, { fill: P.tint, lw: 0.75 });
+    T(s, it.text ?? String(it.value), { x: x + i * cw, y: by - valH, w: cw, h: valH, fontSize: 10, bold: true, align: "center" });
+    T(s, it.label, { x: x + i * cw + 0.04, y: base + 0.05, w: cw - 0.08, h: labH - 0.05, fontSize: 9, align: "center", valign: "top" });
+  }
+  if (note) T(s, note, { x, y: y + h - noteH, w, h: noteH, fontSize: 9, italic: true });
+}
+
+// Waterfall: start total, plus/minus steps, end total. items: [{label, value, text, type: "total"|"step"}]
+// A "total" without value takes the running sum. Totals are solid, rises tinted, falls outlined in black.
+async function waterfall(s, { x, y, w, h }, { title, head = "grad", items, note }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), noteH = note ? 0.32 : 0, labH = 0.42, valH = 0.28;
+  let run = 0;
+  const bars = items.map((it) => {
+    if (it.type === "total") { run = it.value ?? run; return { ...it, lo: 0, hi: run, end: run }; }
+    const lo = run; run += it.value; return { ...it, lo: Math.min(lo, run), hi: Math.max(lo, run), end: run, neg: it.value < 0 };
+  });
+  const base = y + h - noteH - labH, ah = base - top - valH, M = Math.max(...bars.map((b) => b.hi)), k = ah / M;
+  const n = bars.length, cw = w / n, bw = Math.min(0.95, cw * 0.6);
+  hline(s, x, base, w, { color: INK, w: 1 });
+  for (let i = 0; i < n; i++) {
+    const b = bars[i], bx = x + i * cw + (cw - bw) / 2, by = base - b.hi * k, bh = Math.max(0.03, (b.hi - b.lo) * k);
+    if (b.type === "total") box(s, bx, by, bw, bh, { fill: P.main, noLine: true });
+    else box(s, bx, by, bw, bh, b.neg ? { line: INK } : { fill: P.tint, lw: 0.75 });
+    const txt = b.text ?? (b.type === "total" ? String(b.hi) : (b.value > 0 ? "+" : "") + b.value);
+    T(s, txt, { x: x + i * cw, y: by - valH, w: cw, h: valH, fontSize: 10, bold: true, align: "center" });
+    T(s, b.label, { x: x + i * cw + 0.04, y: base + 0.05, w: cw - 0.08, h: labH - 0.05, fontSize: 9, align: "center", valign: "top" });
+    if (i < n - 1) hline(s, bx + bw, base - b.end * k, cw - bw, { color: MUTED, dash: "dash" });
+  }
+  if (note) T(s, note, { x, y: y + h - noteH, w, h: noteH, fontSize: 9, italic: true });
+}
+
+// 2x2 matrix with axis arrows. quads: [top-left, top-right, bottom-left, bottom-right], each {icon, title, text, highlight}
+async function quadrant(s, { x, y, w, h }, { xAxis, yAxis, quads, xLow = "Rendah", xHigh = "Tinggi", yLow = "Rendah", yHigh = "Tinggi" }) {
+  const ax = 0.5, gx = x + ax, gw = w - ax, gh = h - 0.42, g = 0.08, qw = (gw - g) / 2, qh = (gh - g) / 2;
+  s.addShape(pres.shapes.LINE, { x: x + 0.38, y, w: 0, h: gh, line: { color: INK, width: 1, beginArrowType: "triangle" } });
+  s.addShape(pres.shapes.LINE, { x: gx, y: y + gh + 0.08, w: gw, h: 0, line: { color: INK, width: 1, endArrowType: "triangle" } });
+  T(s, yAxis, { x: x + 0.15 - gh / 2, y: y + gh / 2 - 0.13, w: gh, h: 0.26, rotate: 270, fontSize: 10, bold: true, align: "center" });
+  T(s, yHigh, { x, y, w: 0.32, h: 0.4, fontSize: 9, rotate: 270, align: "center" });
+  T(s, xAxis, { x: gx, y: y + gh + 0.12, w: gw, h: 0.28, fontSize: 10, bold: true, align: "center" });
+  T(s, xLow, { x: gx, y: y + gh + 0.12, w: 1.2, h: 0.28, fontSize: 9 });
+  T(s, xHigh, { x: gx + gw - 1.4, y: y + gh + 0.12, w: 1.2, h: 0.28, fontSize: 9, align: "right" });
+  for (let i = 0; i < 4; i++) {
+    const q = quads[i], qx = gx + (i % 2) * (qw + g), qy = y + Math.floor(i / 2) * (qh + g), c = q.highlight ? WHITE : INK;
+    if (q.highlight) await grad(s, qx, qy, qw, qh); else box(s, qx, qy, qw, qh, i % 3 === 0 ? { fill: P.tint, noLine: true } : {});
+    await ring(s, q.icon, qx + 0.15, qy + 0.15, 0.46);
+    T(s, q.title, { x: qx + 0.72, y: qy + 0.15, w: qw - 0.85, h: 0.46, fontSize: 11.5, bold: true, color: c });
+    T(s, q.text, { x: qx + 0.15, y: qy + 0.7, w: qw - 0.3, h: qh - 0.8, fontSize: 9.5, color: c, valign: "top" });
+  }
+}
+
+// Pyramid (top narrowest) or funnel (top widest) of square bands, explanations on the right.
+// levels top to bottom: [{value, title, text, icon, highlight}]; value prints in the band (else 01, 02...).
+async function pyramid(s, { x, y, w, h }, { title, head = "none", levels, funnel = false, shapeW }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), n = levels.length, g = 0.07;
+  const bh = (y + h - top - g * (n - 1)) / n, pw = shapeW || w * 0.42, mw = pw * 0.32;
+  for (let i = 0; i < n; i++) {
+    const l = levels[i], t = n > 1 ? i / (n - 1) : 1, bw = funnel ? pw - (pw - mw) * t : mw + (pw - mw) * t;
+    const bx = x + (pw - bw) / 2, by = top + i * (bh + g), c = l.highlight ? WHITE : INK;
+    if (l.highlight) await grad(s, bx, by, bw, bh); else box(s, bx, by, bw, bh, { fill: P.tint, lw: 0.75 });
+    T(s, l.value ?? String(i + 1).padStart(2, "0"), { x: bx, y: by, w: bw, h: bh, fontSize: 13, bold: true, color: c, align: "center" });
+    hline(s, bx + bw + 0.06, by + bh / 2, x + pw + 0.2 - (bx + bw + 0.06), { dash: "dash", color: MUTED });
+    let tx = x + pw + 0.3; if (l.icon) { await icon(s, l.icon, tx, by + (bh - 0.3) / 2, 0.3, P.main); tx += 0.42; }
+    T(s, twoLine(l.title, l.text, { b: 9.5 }), { x: tx, y: by, w: x + w - tx, h: bh });
+  }
+}
+
+// Hub and spoke: one solid centre circle, items split into a left and right column joined by thin lines.
+// center: {icon, title}; items: [{icon, title, text}] (4-6)
+async function hubSpoke(s, { x, y, w, h }, { center, items }) {
+  const d = Math.min(h * 0.55, 2.1), cx = x + w / 2, cy = y + h / 2, colW = (w - d) / 2 - 0.55;
+  const L = Math.ceil(items.length / 2), R = items.length - L, pos = [];
+  items.forEach((it, i) => { const left = i < L, k = left ? i : i - L, m = left ? L : R; pos.push({ it, left, iy: y + (k + 0.5) * h / m }); });
+  for (const p of pos) line2(s, p.left ? x + colW + 0.5 : x + w - colW - 0.5, p.iy, cx, cy, { color: P.main });
+  s.addShape(pres.shapes.OVAL, { x: cx - d / 2, y: cy - d / 2, w: d, h: d, fill: { color: P.main }, line: { color: WHITE, width: 3 } });
+  await icon(s, center.icon, cx - 0.25, cy - d / 2 + d * 0.22, 0.5, WHITE);
+  T(s, center.title, { x: cx - d / 2 + 0.15, y: cy - 0.05, w: d - 0.3, h: d * 0.3, fontSize: 12, bold: true, color: WHITE, align: "center", valign: "top" });
+  for (const p of pos) {
+    const rx = p.left ? x + colW : x + w - colW - 0.5;
+    await ring(s, p.it.icon, rx, p.iy - 0.25, 0.5);
+    T(s, twoLine(p.it.title, p.it.text, { b: 9.5 }), { x: p.left ? x : rx + 0.62, y: p.iy - 0.45, w: colW - 0.12, h: 0.9, align: p.left ? "right" : "left" });
+  }
+}
+
+// Free table. cols: ["", "A", "B"]; rows: [{icon, cells: ["label", "...", "..."], bold}]; colW: weights; hiCol: column to tint.
+// headStyle: "line" | "grad" | "tint" | "ink"
+async function table(s, { x, y, w, h }, { cols: hd, rows: rs, colW, hiCol = -1, headStyle = "line", fontSize = 9.5, headH = 0.36 }) {
+  const wt = colW || hd.map(() => 1), tot = wt.reduce((a, b) => a + b, 0), cw = wt.map((k) => w * k / tot), xs = [];
+  cw.reduce((a, v) => { xs.push(a); return a + v; }, x);
+  if (hiCol >= 0) box(s, xs[hiCol], y, cw[hiCol], h, { fill: P.tint, noLine: true });
+  if (headStyle === "grad") await grad(s, x, y, w, headH);
+  else if (headStyle === "ink") box(s, x, y, w, headH, { fill: INK, noLine: true });
+  else if (headStyle === "tint") box(s, x, y, w, headH, { fill: P.tint, noLine: true });
+  const hc = headStyle === "grad" || headStyle === "ink" ? WHITE : INK;
+  hd.forEach((t, j) => T(s, t, { x: xs[j] + 0.08, y, w: cw[j] - 0.16, h: headH, fontSize: 10, bold: true, color: hc }));
+  hline(s, x, y + headH, w, { color: INK, w: 1 });
+  const rh = (h - headH) / rs.length;
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], ry = y + headH + i * rh;
+    for (let j = 0; j < hd.length; j++) {
+      let tx = xs[j] + 0.08; if (j === 0 && r.icon) { await icon(s, r.icon, tx, ry + (rh - 0.22) / 2, 0.22, P.main); tx += 0.32; }
+      T(s, r.cells[j], { x: tx, y: ry, w: xs[j] + cw[j] - 0.08 - tx, h: rh, fontSize, bold: j === 0 || !!r.bold });
+    }
+    hline(s, x, ry + rh, w, i === rs.length - 1 ? { color: INK, w: 1 } : {});
+  }
+}
+
+// Hero number: one big figure with its meaning, then supporting points. style: "grad" | "tint" | "outline"
+// points: [{icon, text}]
+async function heroStat(s, { x, y, w, h }, { value, label, text = "", points = [], style = "grad" }) {
+  const bh = points.length ? Math.min(2.0, h * 0.46) : h, c = style === "grad" ? WHITE : INK;
+  if (style === "grad") await grad(s, x, y, w, bh); else box(s, x, y, w, bh, style === "outline" ? {} : { fill: P.tint, noLine: true });
+  T(s, value, { x: x + 0.22, y: y + 0.1, w: w - 0.44, h: bh * 0.5, fontSize: 40, bold: true, color: style === "grad" ? WHITE : P.main, valign: "bottom" });
+  T(s, twoLine(label, text, { a: 12, b: 10 }), { x: x + 0.22, y: y + bh * 0.5 + 0.16, w: w - 0.44, h: bh * 0.5 - 0.26, color: c, valign: "top" });
+  if (!points.length) return;
+  const ph = (h - bh - 0.1) / points.length;
+  for (let i = 0; i < points.length; i++) {
+    const py = y + bh + 0.1 + i * ph;
+    await icon(s, points[i].icon, x + 0.05, py + (ph - 0.26) / 2, 0.26, P.main);
+    T(s, points[i].text, { x: x + 0.45, y: py, w: w - 0.5, h: ph, fontSize: 10 });
+    if (i < points.length - 1) hline(s, x, py + ph, w);
+  }
+}
+
+// Verbatim quotes as tiles (interviews, open answers). quotes: [{text, who}]. Quote ONLY words that are in the source.
+async function quoteWall(s, { x, y, w, h }, { title, head = "grad", quotes, cols: nc = 2 }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), g = 0.12, nr = Math.ceil(quotes.length / nc);
+  const tw = (w - g * (nc - 1)) / nc, th = (y + h - top - g * (nr - 1)) / nr;
+  for (let i = 0; i < quotes.length; i++) {
+    const q = quotes[i], tx = x + (i % nc) * (tw + g), ty = top + Math.floor(i / nc) * (th + g);
+    box(s, tx, ty, tw, th, (i + Math.floor(i / nc)) % 2 === 0 ? { fill: P.tint, noLine: true } : {});
+    await icon(s, "TbQuote", tx + 0.12, ty + 0.12, 0.3, P.main);
+    T(s, q.text, { x: tx + 0.52, y: ty + 0.1, w: tw - 0.64, h: th - 0.42, fontSize: 10, italic: true, valign: "top" });
+    T(s, "- " + q.who, { x: tx + 0.52, y: ty + th - 0.32, w: tw - 0.64, h: 0.24, fontSize: 9, bold: true, align: "right" });
+  }
+}
+
+// Light Gantt: periods across the top, one bar per task. rows: [{icon, label, from, to, text, highlight}] (period indexes, inclusive)
+async function gantt(s, { x, y, w, h }, { title, head = "none", periods, rows: rs, labelW = 3.0 }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), ph = 0.32, gx = x + labelW, pw = (w - labelW) / periods.length;
+  const rh = (y + h - top - ph) / rs.length;
+  periods.forEach((p, j) => {
+    box(s, gx + j * pw, top, pw - 0.03, ph, j % 2 ? { fill: P.tint, noLine: true } : { fill: P.tint, noLine: true });
+    T(s, p, { x: gx + j * pw, y: top, w: pw - 0.03, h: ph, fontSize: 9.5, bold: true, align: "center" });
+    if (j) vline(s, gx + j * pw - 0.015, top + ph, h - (top - y) - ph, { dash: "dash" });
+  });
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], ry = top + ph + i * rh, bh = Math.min(0.3, rh * 0.55), bx = gx + r.from * pw + 0.05, bw = (r.to - r.from + 1) * pw - 0.13;
+    let tx = x; if (r.icon) { await icon(s, r.icon, x, ry + (rh - 0.24) / 2, 0.24, P.main); tx += 0.36; }
+    T(s, r.label, { x: tx, y: ry, w: labelW - (tx - x) - 0.1, h: rh, fontSize: 10, bold: true });
+    if (r.highlight) await grad(s, bx, ry + (rh - bh) / 2, bw, bh); else box(s, bx, ry + (rh - bh) / 2, bw, bh, { fill: WHITE, lw: 1 });
+    if (r.text) T(s, r.text, { x: bx + 0.08, y: ry + (rh - bh) / 2, w: bw - 0.16, h: bh, fontSize: 9, color: r.highlight ? WHITE : INK });
+    hline(s, x, ry + rh, w);
+  }
+}
+
+// Score grid: items x criteria with circle marks (2 = solid, 1 = tinted, 0 = empty outline) and a legend.
+// criteria: [...]; rows: [{icon, label, scores: [2,1,0...], highlight}]; legend: [strong, partial, weak]
+async function scoreGrid(s, { x, y, w, h }, { criteria, rows: rs, labelW = 2.6, legend = ["Kuat", "Sebagian", "Lemah"] }) {
+  const headH = 0.5, legH = 0.3, cw = (w - labelW) / criteria.length, rh = (h - headH - legH - 0.08) / rs.length, d = Math.min(0.3, rh * 0.55);
+  const mark = (cx, cy, v) => s.addShape(pres.shapes.OVAL, { x: cx - d / 2, y: cy - d / 2, w: d, h: d,
+    fill: { color: v === 2 ? P.main : v === 1 ? P.tint : WHITE }, line: { color: v === 0 ? RULE : P.main, width: 1 } });
+  criteria.forEach((c, j) => T(s, c, { x: x + labelW + j * cw + 0.04, y, w: cw - 0.08, h: headH, fontSize: 9.5, bold: true, align: "center", valign: "bottom" }));
+  hline(s, x, y + headH + 0.02, w, { color: INK, w: 1 });
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], ry = y + headH + 0.04 + i * rh;
+    if (r.highlight) box(s, x, ry, w, rh - 0.02, { fill: P.tint, noLine: true });
+    let tx = x + 0.06; if (r.icon) { await icon(s, r.icon, tx, ry + (rh - 0.24) / 2, 0.24, P.main); tx += 0.36; }
+    T(s, r.label, { x: tx, y: ry, w: labelW - (tx - x), h: rh, fontSize: 10, bold: true });
+    r.scores.forEach((v, j) => mark(x + labelW + (j + 0.5) * cw, ry + rh / 2, v));
+    hline(s, x, ry + rh, w);
+  }
+  const ly = y + h - legH; let lx = x + w;
+  for (let k = 2; k >= 0; k--) { lx -= 1.25; mark(lx + 0.15, ly + legH / 2, k); T(s, legend[2 - k], { x: lx + 0.38, y: ly, w: 0.85, h: legH, fontSize: 9 }); }
+}
+
+// Two panels side by side (now vs target, option A vs B) with a block arrow between; the right one is emphasised.
+// left/right: {title, items: [{icon, title, text}]}; arrow: true | false
+async function sideBySide(s, { x, y, w, h }, { left, right, arrow = true, emphasis = "right" }) {
+  const aw = arrow ? 0.7 : 0.25, pw = (w - aw) / 2;
+  for (const [p, px, em] of [[left, x, emphasis === "left"], [right, x + pw + aw, emphasis === "right"]]) {
+    const top = y + (await blockHead(s, { x: px, y, w: pw, h: 0.4 }, p.title, em ? "grad" : "line"));
+    const bodyH = y + h - top;
+    if (em) box(s, px, top - 0.13, pw, bodyH + 0.13, { fill: P.tint, noLine: true });
+    const rh = bodyH / p.items.length;
+    for (let i = 0; i < p.items.length; i++) {
+      const it = p.items[i], ry = top + i * rh;
+      await icon(s, it.icon, px + 0.14, ry + (rh - 0.3) / 2, 0.3, em ? P.main : INK);
+      T(s, twoLine(it.title, it.text, { b: 9.5 }), { x: px + 0.58, y: ry, w: pw - 0.7, h: rh });
+      if (i < p.items.length - 1) hline(s, px + 0.14, ry + rh, pw - 0.28, { color: em ? WHITE : RULE });
+    }
+  }
+  if (arrow) s.addShape(pres.shapes.RIGHT_ARROW, { x: x + pw + 0.12, y: y + h / 2 - 0.25, w: aw - 0.24, h: 0.5, fill: { color: INK }, line: { type: "none" } });
+}
+
+// Logic / issue tree: root -> branches -> leaves with elbow connectors.
+// root: {icon, title, text}; branches: [{icon, title, leaves: [{title, text}]}]
+async function logicTree(s, { x, y, w, h }, { root, branches, gap = 0.14 }) {
+  const cg = 0.45, rw = w * 0.19, bw = w * 0.22, lx = x + rw + cg + bw + cg, lw = x + w - lx;
+  const nb = branches.length, bandH = (h - gap * (nb - 1)) / nb, rh = Math.min(h, 1.7), ry = y + (h - rh) / 2;
+  const bcy = branches.map((_, i) => y + i * (bandH + gap) + bandH / 2), m1 = x + rw + cg / 2;
+  hline(s, x + rw, y + h / 2, cg / 2, { color: INK, w: 1 }); vline(s, m1, bcy[0], bcy[nb - 1] - bcy[0], { color: INK, w: 1 });
+  await grad(s, x, ry, rw, rh);
+  await icon(s, root.icon, x + 0.15, ry + 0.15, 0.36, WHITE);
+  T(s, twoLine(root.title, root.text || "", { a: 12, b: 9.5 }), { x: x + 0.15, y: ry + 0.58, w: rw - 0.3, h: rh - 0.7, color: WHITE, valign: "top" });
+  for (let i = 0; i < nb; i++) {
+    const b = branches[i], by = y + i * (bandH + gap), bx = x + rw + cg, bh = Math.min(bandH, 0.95);
+    hline(s, m1, bcy[i], cg / 2, { color: INK, w: 1 });
+    box(s, bx, bcy[i] - bh / 2, bw, bh);
+    await ring(s, b.icon, bx + 0.1, bcy[i] - 0.22, 0.44);
+    T(s, b.title, { x: bx + 0.64, y: bcy[i] - bh / 2, w: bw - 0.72, h: bh, fontSize: 11, bold: true });
+    const nl = b.leaves.length, lg = 0.06, lh = (bandH - lg * (nl - 1)) / nl, m2 = bx + bw + cg / 2;
+    const lcy = b.leaves.map((_, j) => by + j * (lh + lg) + lh / 2);
+    hline(s, bx + bw, bcy[i], cg / 2, { color: INK, w: 1 });
+    if (nl > 1) vline(s, m2, lcy[0], lcy[nl - 1] - lcy[0], { color: INK, w: 1 });
+    for (let j = 0; j < nl; j++) {
+      hline(s, m2, lcy[j], cg / 2, { color: INK, w: 1 });
+      box(s, lx, by + j * (lh + lg), lw, lh, { fill: P.tint, noLine: true });
+      T(s, twoLine(b.leaves[j].title, b.leaves[j].text, { a: 10, b: 9 }), { x: lx + 0.12, y: by + j * (lh + lg), w: lw - 0.24, h: lh });
+    }
+  }
+}
+
+// Icon list with a value column and an optional total band. rows: [{icon, title, text, note, value}]
+async function iconList(s, { x, y, w, h }, { title, head = "grad", rows: rs, total, valueW = 1.4 }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), tH = total ? 0.42 : 0;
+  const rh = (y + h - tH - (total ? 0.08 : 0) - top) / rs.length, hasV = rs.some((r) => r.value);
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], ry = top + i * rh;
+    await ring(s, r.icon, x, ry + (rh - 0.48) / 2, 0.48);
+    const runs = [{ text: r.title, options: { bold: true, fontSize: 11, breakLine: true } }, { text: r.text, options: { fontSize: 10, breakLine: !!r.note } }];
+    if (r.note) runs.push({ text: r.note, options: { fontSize: 9, italic: true } });
+    T(s, runs, { x: x + 0.62, y: ry, w: w - 0.66 - (hasV ? valueW : 0), h: rh });
+    if (r.value) T(s, r.value, { x: x + w - valueW, y: ry, w: valueW, h: rh, fontSize: 14, bold: true, color: P.main, align: "right" });
+    if (i < rs.length - 1) hline(s, x, ry + rh, w);
+  }
+  if (total) { hline(s, x, y + h - tH - 0.04, w, { color: INK, w: 1 }); T(s, [{ text: total.label + "  ", options: { bold: true } }, { text: total.value, options: { bold: true, color: P.main } }], { x: x + 0.12, y: y + h - tH, w: w - 0.24, h: tH, fontSize: 11, align: hasV ? "right" : "left" }); }
+}
+
 module.exports = {
-  PALETTES, INK, WHITE, RULE, MUTED, L, tb,
+  PALETTES, INK, WHITE, RULE, MUTED, L, tb, CONTENT,
   createDeck, palette: () => P,
+  // layout helpers
+  cols, rows, rowsFixed,
   // primitives
-  T, box, hline, vline, icon, grad, header, ring, numSquare, twoLine, arrowMark, clean,
-  // blocks
+  T, box, hline, vline, line2, icon, grad, header, blockHead, ring, numSquare, twoLine, arrowMark, clean, noteBox,
+  // blocks (v1)
   kpiStrip, statusTable, timeline, chain, matrix, stackPanel, cardGrid, numberStrip, verdictStrip, butterfly, noteTiles, callout, flowRows,
   picture, assetStrip,
+  // blocks (v2)
+  processH, barCompare, barRank, columnChart, waterfall, quadrant, pyramid, hubSpoke, table, heroStat, quoteWall, gantt, scoreGrid,
+  sideBySide, logicTree, iconList,
 };

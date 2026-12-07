@@ -37,12 +37,12 @@ Then in Claude Code:
 | Path | Purpose |
 |---|---|
 | `SKILL.md` | Rules and step-by-step workflow Claude follows |
-| `references/layouts.md` | Block catalog, sizes, slide recipes |
-| `scripts/casedeck.js` | `createDeck`, 15 blocks, primitives |
+| `references/layouts.md` | Content shape -> blocks, grids, dials, remix rules, gallery index |
+| `scripts/casedeck.js` | `createDeck`, 31 blocks, grid helpers, primitives |
 | `scripts/get_asset.py` | Download an image, remove its background, trim it |
 | `scripts/lift_subject.swift` | macOS Vision subject-lift helper |
 | `scripts/setup.sh` | Dependency installer |
 | `scripts/render.sh` | Render a .pptx to PNGs |
-| `templates/example-spec.js` | 4-slide example with fictional content |
+| `templates/gallery-spec.js` | 20-slide parts bin, each slide a different layout |
 
 Working files (specs, assets, renders, decks) never go inside this folder.

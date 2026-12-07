@@ -1,102 +1,118 @@
-# Casedeck block catalog
+# Casedeck layout catalog
 
-Canvas 13.333 × 7.5 in. Content area **x 0.55 -> 12.78 (w 12.23), y 1.58 -> 6.55**.
+Canvas 13.333 × 7.5 in. Content area **x 0.55 -> 12.78 (w 12.23), y 1.58 -> 6.5** (`cd.CONTENT`).
 The source line (bottom-left, the ONLY thing there) and the page number (bottom-right) sit at y 6.8. Both are drawn by `deck.slide()`.
-Column gap is 0.25 in. Blocks do not shrink text, so cut words until the render fits.
+Blocks do not shrink text, so cut words until the render fits.
 
-| Block | Use it for | Data shape | Typical rect |
-|---|---|---|---|
-| `kpiStrip` | 3-5 headline numbers about the subject | `[{icon, value, label}]` | full width, h 0.92 |
-| `statusTable` | have / don't-have, done / not done | `{title, items:[{icon,text,ok}], yes, no}` | w 4.0, h 3.5-3.8 |
-| `timeline` | routine, steps, phases (vertical) | `{title, steps:[{icon,title,text}], note}` | w 3.7, h 3.5-3.8 |
-| `chain` | cause -> cause -> result | `{title, steps:[{title,text}], result:{title,text}, note}` | w 4.0, h 3.5-3.8 |
-| `flowRows` | 2 root causes, each with 2 causes (+) leading to an outcome (➜) | `{title, rows:[{icon,label,causes:[2×{icon,title,text}],outcome}]}` | w 7.4, h 2.9 |
-| `matrix` | 3-4 items compared across 3-5 aspects (items are columns) | `{bands:[{label,h,type}], cols:[{num,title,sub,highlight,cells}]}` | full width, h 4.0-4.3 |
-| `stackPanel` | the parts of a proposal or program, one per row | `{title, rows:[{icon,title,text,note}], footnote}` | w 4.6, h 4.9 |
-| `cardGrid` | 4-6 parallel ideas with bullets | `{cols, cards:[{num,title,bullets:[{icon,text,italic}],footer}]}` | w 7.4, h 3.5 |
-| `numberStrip` | 3-5 small key facts under a grid | `[{icon, value, label}]` | w 7.4, h 1.1 |
-| `verdictStrip` | top-of-slide takeaways (summary slide) | `[{icon, title, text}]` | full width, h 0.72 |
-| `butterfly` | pairs (problem ⟷ answer, before ⟷ after) by aspect | `{left, mid, right, rows:[{icon,mid,left,right}]}` | full width, h 3.0 |
-| `noteTiles` | caveats, limits, things to confirm | `{title, tiles:[{icon,title,text,outline}]}` | full width, h 0.72 |
-| `callout` | one-line implication or key insight | `{icon, lead, text, outline}` | full width, h 0.5 |
-| `picture` | one cut-out asset (subject photo, product, logo), aspect kept | `(file, {align, valign, alt})` | any free area, e.g. w 2.5-3.5 |
-| `assetStrip` | 2-5 logos or products side by side with small labels | `{title, items:[{file, label}]}` | w 4-7, h 1.0-1.6 |
+**How to use this file:** start from what the content *is* (section 1). Pick blocks for that, cut the slide with the grid helpers (section 2), then turn the dials (section 4) so no two slides look alike. The gallery (section 6) is a parts bin to take pieces from. It is never a menu of finished slides.
 
-`matrix` band types and their cell shapes:
-- `icontext`: `{icon, text}`
-- `text`: `"..."`
-- `pills`: `["a", "b"]`
-- `arrow`: `"..."`
+## 1. Start from the content shape, not from a recipe
 
-Use `highlight: true` on the one column that matters most.
-
-## Proven slide recipes (mix them, and don't use one recipe twice in a deck)
-
-```
-A. PROFILE + DIAGNOSIS            B. COMPARISON MATRIX
-┌──────────── kpiStrip ─────────┐  ┌──┬─01─┬─02▓┬─03─┬─04─┐
-├─status──┬─timeline─┬─chain────┤  │in│    │ ▓▓ │    │    │
-│ ✓ ✓ ✗ ✗ │ ○        │ □ ↓ □ ↓ ■│  │bk│    │ ▓▓ │    │    │
-│         │ ○        │          │  │sg│    │ ▓▓ │    │    │
-└─────────┴──────────┴──────────┘  └──┴────┴────┴────┴────┘ + callout
-
-C. PROPOSAL + IDEAS               D. SUMMARY
-┌─stackPanel─┬──cardGrid 2×2────┐  ┌──────── verdictStrip ▓▓▓▓▓▓┐
-│ ○ row      │ [01]   │ [02]    │  │ left text │ MID │ right txt │
-│ ○ row      │ [03]   │ [04]    │  │ (butterfly table, 5-6 rows)│
-│ ○ row      ├── numberStrip ───┤  ├──────── noteTiles ─────────┤
-└────────────┴──────────────────┘  └────────────────────────────┘
-
-E. DIAGNOSIS FLOW (alt to A)
-┌── flowRows (w 7.4) ──┬─ statusTable / table ─┐
-│ □ ¦ □ + □ ➜ ▒        │                        │
-│ □ ¦ □ + □ ➜ ▒        │                        │
-├ callout ─┬ timeline ─┤                        │
-└──────────┴───────────┴────────────────────────┘
-```
-
-## Using assets in recipes
-
-- **Recipe A:** swap `timeline` for `picture` (the subject photo) when the routine is not important.
-- **Recipe B:** put an `assetStrip` of peer brands or products under the matrix, in place of the callout.
-- **Recipe C:** put a small `picture` (h ≈ 1.0) in the empty corner of `stackPanel` or next to `numberStrip`.
-- **Assets never sit inside a coloured box with a side stripe.** Place them on white or on the tint.
-
-## Text marks
-
-- **Arrows in text:** write "->". Where that is too small to read, use `arrowMark(s, x, y, h)`, which draws a bold accent "|>".
-- **Dashes:** always a plain hyphen "-", never an em or en dash.
-
-## Banned shapes (rule 6 in SKILL.md)
-
-- **Left or single-edge accent stripes on cards.** Avoid this:
-
-  ```
-  ▌ Card title        ← wrong
-  ▌ text
-  ```
-
-  Use a full outline, a tint fill or a number square instead.
-- **Rounded rectangles and pills.**
-- **Shadows.**
-- **Underline accents under headings.**
-
-## Primitives (for anything the blocks don't cover)
-
-| Primitive | What it draws |
+| The content is... | Candidate blocks (rotate between them) |
 |---|---|
-| `T(s, text, opts)` | Text box: Arial, margin 0, 10 pt |
-| `box(s, x, y, w, h, {fill, noLine, line})` | Square rectangle |
-| `hline` / `vline(s, …, {color, w, dash})` | Rules and separators |
-| `header(s, {x, y, w, h}, label)` | Gradient header bar |
-| `ring(s, icon, x, y, d)` | Line icon in an outlined circle |
-| `picture(s, {x,y,w,h}, file)` | Cut-out image, aspect ratio kept |
-| `numSquare(s, "01", x, y, d)` | Solid number square |
-| `icon(s, name, x, y, size, color)` | Bare icon |
-| `grad(s, x, y, w, h)` | Gradient rectangle |
-| `twoLine(boldText, smallText)` | Rich-text runs: bold line over a small line |
-| `arrowMark(s, x, y, h, {text})` | "|>" marker (or `text: "->"`) in the accent colour |
+| One number that matters most | `heroStat`, `kpiStrip` (grad), `callout` under a chart |
+| A few headline numbers | `kpiStrip` (tint, outline, grad, plain), `numberStrip`, `verdictStrip` |
+| A ranking or a share | `barRank`, `columnChart`, `table` with `hiCol` |
+| A trend over time | `columnChart`, `barCompare` |
+| Before vs after, plan vs actual | `barCompare`, `sideBySide`, `butterfly`, `table` |
+| A bridge from one total to another | `waterfall` |
+| Steps, phases, routine | `processH` (ring, num, chevron), `timeline`, `gantt` |
+| Causes leading to a result | `chain`, `flowRows`, `logicTree` |
+| One problem broken into parts | `logicTree`, `cardGrid`, `flowRows` |
+| Options compared on criteria | `matrix`, `table`, `scoreGrid`, `quadrant` |
+| Levels, segments, drop-off | `pyramid` (or `funnel: true`), `barRank` |
+| Parties around one subject | `hubSpoke`, `cardGrid`, `table` |
+| Have / don't-have | `statusTable`, `scoreGrid` |
+| Parts of a proposal | `stackPanel`, `iconList`, `cardGrid` |
+| Money or effort by source | `iconList` with values + total, `waterfall`, `barRank` |
+| What people said | `quoteWall` (1-3 columns) |
+| Caveats, open questions | `noteTiles`, `callout` outline, `noteBox` |
+| Summary / takeaways | `butterfly`, `table`, `verdictStrip` (top **or** bottom) |
 
-Icons are Tabler names from react-icons/tb, such as `"TbUsers"`, `"TbCash"` or `"TbShieldX"`. Browse them at https://react-icons.github.io/react-icons/icons/tb/.
+## 2. Grid helpers: cut and pull the slide
 
-Palettes: `red` (default), `navy`, `green`, `purple`, `orange`, or a custom `{main, light, deep, tint}`.
+```js
+const { CONTENT: C, cols, rows, rowsFixed } = cd;
+const [l, r]       = cols(C, [1, 2]);              // 1:2 split, gap 0.25
+const [a, b, c]    = cols(C, [1, 1, 1.2]);         // three columns
+const [top, bot]   = rows(C, [1.1, 1]);            // stacked by weight
+const [k, mid, ft] = rowsFixed(C, [0.92, null, 0.5]); // fixed band, flexible middle, fixed footer
+const [ml, mr]     = cols(mid, [1.6, 1]);          // nest freely
+```
+
+```
+S1 SPLIT 1:2     S2 SPLIT 2:1     S3 THIRDS        S4 BAND + SPLIT
+S5 FULL+FOOTER   S6 TOP+BOTTOM    S7 SPLIT+FOOTER  S8 HERO + STACK
+S9 L-SHAPE       S10 CENTRE       S11 2×2 CELLS    S12 SIDEBAR RIGHT
+```
+Change the weights between slides (1:1, 1:2, 2:1, 1.3:1, 1:1:1.2...).
+
+## 3. Block catalog (data shapes are in each block's header comment in `scripts/casedeck.js`)
+
+- **Data:** `kpiStrip(s,r,items,{style})`, `numberStrip`, `heroStat`, `barRank`, `columnChart`, `barCompare`, `waterfall`, `table`, `scoreGrid`, `matrix`, `statusTable`
+- **Flow and structure:** `processH`, `timeline`, `gantt`, `chain`, `flowRows`, `logicTree`, `pyramid`, `quadrant`, `hubSpoke`, `sideBySide`
+- **Text:** `cardGrid`, `stackPanel`, `iconList`, `quoteWall`, `butterfly`, `verdictStrip`, `noteTiles`, `callout`, `picture`, `assetStrip`
+
+## 4. The dials: same block, different look
+
+Turn at least two dials on every slide.
+
+| Dial | Values |
+|---|---|
+| `head` (most panel blocks) | `grad`, `tint`, `ink`, `line`, `none` |
+| `table.headStyle` | `line`, `grad`, `tint`, `ink` |
+| `kpiStrip` `style` | `tint`, `outline`, `grad`, `plain` |
+| `heroStat` `style` | `grad`, `tint`, `outline` |
+| `processH` `marker` | `ring`, `num`, `chevron` |
+| `cardGrid` `mark` | `num`, `ring`, `fill` |
+| Orientation | vertical (`timeline`, `chain`) or horizontal (`processH`) |
+| Emphasis | `highlight`, `emphasis`, `hiCol` |
+| Position | takeaways top or bottom; sidebar left or right |
+| Density | 3 vs 5 items, 2 vs 3 columns |
+
+Across one deck, use at least three heading styles, and never the same grid on two slides in a row.
+
+## 5. Remix rules (anti-clone)
+
+1. Never rebuild a gallery slide or a reference slide as it is. Change at least two of these: main block, grid weights, heading style, takeaway position, item count.
+2. Every slide gets a different main block, and no block combination repeats.
+3. No repeated grid on two slides in a row.
+4. With a reference deck, copy its density, colours and feel, not its block sequence. If the plan maps 1:1 onto the reference's slides, redo the plan.
+5. Slide order follows the source's argument, not a fixed context -> problem -> solution -> summary order.
+6. Before building, write the plan as `slide: content shape -> main block + grid + head`, then check it against rules 1-5.
+
+## 6. Gallery index (`templates/gallery-spec.js`)
+
+| # | Content shape | Grid | Blocks (dials) |
+|---|---|---|---|
+| G01 | dominant number + ranking | cols [1,1.9] + footer | heroStat (grad) · barRank (line) · callout (outline) |
+| G02 | phases + conditions | band + rest | processH (chevron) · cardGrid 3 cols (ring) |
+| G03 | options on two axes | cols [1.35,1] | quadrant · stackPanel (line) |
+| G04 | bridge between totals | full + strip | waterfall (tint) · numberStrip |
+| G05 | options × attributes | full + tiles | table (ink, hiCol) · noteTiles |
+| G06 | problem broken down | full + footer | logicTree · callout |
+| G07 | now vs target | main + KPI band | sideBySide · kpiStrip (outline) |
+| G08 | trend + voices | cols [1.2,1] | columnChart (line) · quoteWall 1 col |
+| G09 | plan over time | full + footer | gantt · callout (outline) |
+| G10 | parties around subject | centre + band | hubSpoke · noteBox |
+| G11 | options scored + verdict | cols [1.9,1] | scoreGrid · heroStat (tint) |
+| G12 | levels + moving up | cols [1.25,1] | pyramid (line) · iconList (tint) |
+| G13 | drop-off + before/after | cols [1,1.35] | pyramid funnel · barCompare |
+| G14 | diagnosis, remixed | grad KPI + cols [1.6,1] | kpiStrip (grad) · flowRows (ink) · statusTable (line) |
+| G15 | 3 items × aspects | full + footer | matrix 3 cols · callout |
+| G16 | voices + process | rows [1.1,1] | quoteWall 3 cols (tint) · processH (num) |
+| G17 | metric pairs | full + tiles | barCompare · noteTiles |
+| G18 | money by source + trend | cols [1,1.15] | iconList + total · columnChart |
+| G19 | three narrow panels | cols [1,1,1.1] | timeline (line) · chain (tint) · statusTable (ink) |
+| G20 | summary | table + verdict at bottom | butterfly · verdictStrip |
+
+`picture` and `assetStrip` need real files. Place them in any free cell.
+
+## 7. Marks, banned shapes, primitives
+
+- **Arrows and dashes:** write "->" (or `arrowMark` "|>") and plain hyphens only.
+- **Banned:** single-edge accent stripes, rounded rectangles, pills, shadows, accent underlines. The `line` heading uses a black full-width rule, which is allowed.
+- **Allowed shapes:** rectangles, block arrows, chevrons and pentagons, circles.
+- **Primitives:** `T`, `box`, `hline`, `vline`, `line2`, `header`, `blockHead`, `ring`, `picture`, `numSquare`, `icon`, `grad`, `noteBox`, `twoLine`, `arrowMark`.
+- **Icons:** Tabler names from react-icons/tb. A wrong name throws `Unknown Tabler icon`.
+- **Palettes:** `red`, `navy`, `green`, `purple`, `orange`, or `{main, light, deep, tint}`.

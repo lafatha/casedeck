@@ -10,7 +10,7 @@ You build N packed core slides (usually 3-5) as a .pptx from a section of a sour
 ## Rules (hard)
 
 ### Working files and scope
-1. **Never write the user's files into this skill folder.** Specs, downloaded assets, renders, drafts and the final deck go to the session scratchpad, and the final .pptx goes to the user's folder. Never copy source documents, reference decks or their content into the skill. Treat `templates/example-spec.js` as read-only: copy it out. (`get_asset.py` refuses to write here.)
+1. **Never write the user's files into this skill folder.** Specs, downloaded assets, renders, drafts and the final deck go to the session scratchpad, and the final .pptx goes to the user's folder. Never copy source documents, reference decks or their content into the skill. Treat `templates/gallery-spec.js` as read-only: copy parts out. (`get_asset.py` refuses to write here.)
 2. **Every slide is a core slide.** No cover, agenda, intro, divider, closing or thank-you slide unless the user explicitly asks.
 
 ### Design: packed but minimalist
@@ -24,7 +24,7 @@ You build N packed core slides (usually 3-5) as a .pptx from a section of a sour
    - **Text:** Arial only, a standard font that reads well everywhere. Never decorative or condensed fonts, never all-caps paragraphs.
    - **Text colour:** black on light backgrounds, white on accent or gradient.
    - **Floor:** `T()` enforces a 9 pt minimum.
-   - **Gradient:** only on header bars, the verdict strip and the highlighted column or result box.
+   - **Gradient:** only on header bars, the verdict strip, KPI or hero bands, and the one highlighted item (column, bar, quadrant, result box).
 5. **Shapes:**
    - **The only rounded shape is a full circle** (icon rings). Every box, card, chip and tag is a square-cornered rectangle.
 6. **Banned (reads as AI slop):**
@@ -45,7 +45,12 @@ You build N packed core slides (usually 3-5) as a .pptx from a section of a sour
     - **Small arrow markers:** where "->" reads too small (a marker before a cell, between table sides), use "|>" (`arrowMark`).
     - Big block arrows (shapes) are fine in flows.
     - `T()` auto-replaces stray dashes and arrows, but write it right anyway.
-11. **Vary the structure.** Use a different recipe or block mix on every slide (`references/layouts.md`). With a reference deck, match its *density and feel*, not its exact layout. Similar is good, identical is not.
+11. **Never clone, always remix.** Follow the remix rules in `references/layouts.md`, section 5:
+    - Choose blocks from the content shape, not from a fixed recipe.
+    - Every slide gets a different main block and grid.
+    - Use at least three heading styles per deck.
+    - Never rebuild a gallery or reference slide as it is.
+    - With a reference deck, match its density and feel, not its block sequence. Similar is good, identical is not.
 
 ### Assets
 12. **Use real assets when they help:**
@@ -78,16 +83,12 @@ You build N packed core slides (usually 3-5) as a .pptx from a section of a sour
    - Ask only if the section is ambiguous.
    - If a reference .pptx is given, render it with `scripts/render.sh` and look at it before designing.
 2. **Read the whole section.** Note its subsections, the key numbers, the exact short quotes, any summary table and any caveats.
-3. **Plan, one message per slide.** A pattern that works for analysis chapters:
-
-   | Slide | Content |
-   |---|---|
-   | 1 | Context/profile + diagnosis |
-   | 2 | Problems |
-   | 3 | Opportunities/solution |
-   | 4 | Summary table + caveats |
-
-   For each slide, write the title (the conclusion) and the subtitle, then pick a recipe that differs from the other slides. Mark where an asset adds meaning (subject photo, brand logos).
+3. **Plan, one message per slide.** The order follows the section's own argument; there is no fixed slide order.
+   - For each slide, write the title (the conclusion) and the subtitle.
+   - Name its content shape, then pick a main block, a grid (`cols`/`rows`/`rowsFixed`) and heading styles from `references/layouts.md`, sections 1-4.
+   - Take parts from `templates/gallery-spec.js` (20 different layouts) and mix them.
+   - Check the plan against the remix rules (section 5) before writing code.
+   - Mark where an asset adds meaning.
 4. **Set up the dependencies.** They install into `~/.cache/casedeck`, outside the skill:
    ```bash
    SK=<this skill's directory>
@@ -109,7 +110,7 @@ You build N packed core slides (usually 3-5) as a .pptx from a section of a sour
      | `keep` | asset already clean | Download, convert and trim only |
 
    - **Check the result:** always look at the PNG. If the cut-out is bad, try another `--mode` or another image.
-6. **Write the spec in the scratchpad.** Start from a copy of `$SK/templates/example-spec.js`:
+6. **Write the spec in the scratchpad.** Write it fresh, pulling blocks and grids from the gallery:
    - **Deck:** `cd.createDeck({ title, total, palette })`.
    - **Per slide:** `deck.slide({ section, title, subtitle, source })`, then the blocks, with rects in inches.
    - **Source line:** the only bottom-left text. Cite the document's own sections and references; don't make sources up. The page number is added automatically.
@@ -148,10 +149,10 @@ You build N packed core slides (usually 3-5) as a .pptx from a section of a sour
 
 | Path | What it is |
 |---|---|
-| `scripts/casedeck.js` | `createDeck`, 15 blocks (including `picture` and `assetStrip`) and the primitives. `T()` enforces Arial, a 9 pt minimum, hyphens and "->"; `arrowMark()` draws "|>". Each block's header comment gives its data shape |
+| `scripts/casedeck.js` | `createDeck`, 31 blocks, grid helpers (`CONTENT`, `cols`, `rows`, `rowsFixed`), heading styles (`blockHead`) and the primitives. `T()` enforces Arial, a 9 pt minimum, hyphens and "->"; `arrowMark()` draws "|>". Each block's header comment gives its data shape |
 | `scripts/get_asset.py` | Downloads an image, removes the background (flood-fill, rembg or macOS Vision) and trims it to a transparent PNG |
 | `scripts/lift_subject.swift` | macOS Vision subject-lift helper. `get_asset.py` compiles it into `~/.cache/casedeck/bin` |
 | `scripts/setup.sh` | Installs the Node dependencies into `~/.cache/casedeck` and prints `NODE_PATH` |
 | `scripts/render.sh` | Renders a .pptx to one PNG per slide |
-| `references/layouts.md` | Block catalog, sizes, slide recipes and the icon list link |
-| `templates/example-spec.js` | A 4-slide example with every block and fictional content. Copy it, don't edit it here |
+| `references/layouts.md` | Content shape -> blocks, grid helpers, dials, remix rules, gallery index |
+| `templates/gallery-spec.js` | 20-slide parts bin, each slide a different layout, fictional content. Take parts from it, never whole slides |
