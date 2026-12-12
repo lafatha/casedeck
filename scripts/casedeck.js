@@ -1464,21 +1464,26 @@ async function scqa(s, { x, y, w, h }, { rows: rs, hi = -1, labelW = 1.7 }) {
 
 // Persona card: a character picture (3D asset or photo) beside name, tagline band and label/value rows.
 // image: path or "3d:<name>"; rows: [{label: "Behaviour", text}] (Behaviour, Pain, Goal, Needs is the usual set).
-async function persona(s, { x, y, w, h }, { image, name, tagline, rows: rs, imageW }) {
-  const iw = imageW || Math.min(1.9, w * 0.3);
-  if (image) await picture(s, { x, y, w: iw, h }, await tight(res3d(image, 3)), { alt: "persona", valign: "top" }); // character at the top, beside the name
-  const tx = x + iw + 0.12, tw = w - iw - 0.12, nameH = 0.36, tagH = tagline ? 0.34 : 0, lw0 = Math.min(rs.some((r) => r.icon) ? 1.25 : 0.95, tw * 0.44);
-  T(s, name, { x: tx, y, w: tw, h: nameH, fontSize: 14, bold: true });
-  if (tagline) { await grad(s, tx, y + nameH, tw, tagH); T(s, tagline, { x: tx + 0.1, y: y + nameH, w: tw - 0.2, h: tagH, fontSize: 10.5, bold: true, italic: true, color: WHITE, align: "center" }); }
-  const top = y + nameH + tagH + 0.08, g = 0.06, rh = (y + h - top - g * (rs.length - 1)) / rs.length, lw = lw0;
+async function persona(s, { x, y, w, h }, { image, name, tagline, rows: rs, imageW, layout = "stack" }) {
+  // stack (default): the character and the name sit in a top band, the label/value rows run the full card width under it,
+  // so no empty column is left under the picture. side: the old layout, picture in a left column beside everything.
+  const stack = layout !== "side", nameH = 0.36, tagH = tagline ? 0.34 : 0;
+  const bandH = stack ? Math.max(nameH + tagH + 0.1, Math.min(1.25, h * 0.27)) : h;
+  const iw = imageW || (stack ? Math.min(1.4, bandH * 1.1) : Math.min(1.9, w * 0.3));
+  if (image) await picture(s, { x, y, w: iw, h: bandH }, await tight(res3d(image, 3)), { alt: "persona", valign: stack ? "middle" : "top" });
+  const tx = x + iw + 0.12, tw = w - iw - 0.12, ny = stack ? y + (bandH - nameH - tagH) / 2 : y;
+  T(s, name, { x: tx, y: ny, w: tw, h: nameH, fontSize: 14, bold: true });
+  if (tagline) { await grad(s, tx, ny + nameH, tw, tagH); T(s, tagline, { x: tx + 0.1, y: ny + nameH, w: tw - 0.2, h: tagH, fontSize: 10.5, bold: true, italic: true, color: WHITE, align: "center" }); }
+  const rx = stack ? x : tx, rw = stack ? w : tw, lw = Math.min(rs.some((r) => r.icon) ? 1.35 : 1.0, rw * 0.36);
+  const top = stack ? y + bandH + 0.1 : ny + nameH + tagH + 0.08, g = 0.06, rh = (y + h - top - g * (rs.length - 1)) / rs.length;
   for (let i = 0; i < rs.length; i++) {
     const ry = top + i * (rh + g);
-    box(s, tx, ry, lw, rh, { fill: P.tint, noLine: true });
-    const pk = rs[i].icon ? Math.min(0.34, rh * 0.6) : 0;
-    if (pk) await icon(s, rs[i].icon, tx + 0.05, ry + (rh - pk) / 2, pk, P.main);
-    T(s, rs[i].label, { x: tx + 0.06 + pk, y: ry, w: lw - 0.12 - pk, h: rh, fontSize: 9.5, bold: true, align: "center" });
-    box(s, tx + lw + 0.06, ry, tw - lw - 0.06, rh, { line: RULE, lw: 0.75 });
-    T(s, rs[i].text, { x: tx + lw + 0.16, y: ry, w: tw - lw - 0.26, h: rh, fontSize: 9.5 });
+    box(s, rx, ry, lw, rh, { fill: P.tint, noLine: true });
+    const pk = rs[i].icon ? Math.min(0.32, rh * 0.6) : 0;
+    if (pk) await icon(s, rs[i].icon, rx + 0.07, ry + (rh - pk) / 2, pk, P.main);
+    T(s, rs[i].label, { x: rx + 0.12 + pk, y: ry, w: lw - 0.16 - pk, h: rh, fontSize: 9.5, bold: true, align: "left" });
+    box(s, rx + lw + 0.06, ry, rw - lw - 0.06, rh, { line: RULE, lw: 0.75 });
+    T(s, rs[i].text, { x: rx + lw + 0.16, y: ry, w: rw - lw - 0.26, h: rh, fontSize: 9.5 });
   }
 }
 
