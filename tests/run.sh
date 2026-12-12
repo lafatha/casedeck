@@ -15,7 +15,7 @@ node "$OUT/gallery-spec.js" "$OUT/gallery.pptx" >/dev/null
 node "$SK/tests/blocks-spec.js" "$OUT" >/dev/null
 status=0
 for d in gallery blocks styles; do
-  echo "== qa $d"; node "$SK/scripts/qa.js" "$OUT/$d.pptx" | tail -1 || status=1
+  echo "== qa $d"; node "$SK/scripts/qa.js" "$OUT/$d.pptx" --no-density | tail -1 || status=1
   "$SK/scripts/render.sh" "$OUT/$d.pptx" "$OUT/img-$d" >/dev/null
   for f in "$OUT/img-$d"/*.png; do mv "$f" "$OUT/img-$d/$d-$(basename "$f" | grep -o '[0-9]\{3\}').png"; done
 done

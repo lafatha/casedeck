@@ -39,10 +39,11 @@ Use at least 4 patterns in a deck of 6+ slides. Don't use the same pattern with 
 - **Counts:** rotate 2, 3, 4, 5, 6 and 7 across the deck. Never the same count on three slides in a row. Reserve 2 for strong contrasts (two options, pros/cons, before/after) and 6-7 for data rows and tables.
 - **Length:** mix three registers in a deck:
   - **micro** (1-3 words): labels, poles, chips
-  - **line** (5-12 words): the default item
+  - **line** (5-12 words): chip text, table cells, bullets inside a panel
+  - **detail** (a bold head + 15-35 words, or 2-4 sub-bullets with numbers): **the default item**
   - **paragraph** (2-3 sentences): `textColumns`, `statement`, `argumentList`
-  Every deck of 6+ slides has at least one paragraph slide and one micro slide.
-- **Never pad to fill:** if a block looks empty, change to a block that suits fewer items, not longer filler text.
+  Micro and line text sit inside panels as labels; they are never what a whole slide is made of. At least half the slides of a deck are `detail` or `paragraph`.
+- **Fill with facts, never filler:** when a slide looks thin, pull more from the source: numbers, causes, examples, owners, time frames, quotes, comparisons. If the source runs out, merge two neighbouring points onto one slide instead of spreading them thin across two.
 
 ## 4. Support elements that change the reading
 
@@ -58,7 +59,8 @@ Add these to each slide in `plan.json`:
 - `titleForm`: one of the form IDs in section 1
 - `pattern`: one of the pattern IDs in section 2
 - `items`: the number of main items on the slide
-- `length`: `micro` | `line` | `paragraph`
+- `length`: `micro` | `line` | `detail` | `paragraph` (the main items' register)
+- `words`: the content words you expect on the slide (title, subtitle and source not counted); plan_check wants 120+ (60+ on a light slide)
 - `title`: the actual title text, written as a conclusion (plan_check rejects topic labels and titles under five words without a number)
 - `branch`: the issue-tree branch this slide answers (see `references/storylines.md` section 0)
 - `appendix`: `true` for backup slides after the story (full mode, or when the user asked: set `"appendixAsked": true` at the top)

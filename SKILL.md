@@ -14,10 +14,15 @@ You build packed core slides as a **.pptx** (never PDF or any other output forma
 2. **Every slide is a core slide.** No cover, agenda, intro, divider, closing or thank-you slide unless the user explicitly asks.
 
 ### Design: packed but minimalist
-3. **Packed:**
-   - **Text sizes:** body 10-12 pt, notes 9 pt.
-   - **Fill the slide:** the content area runs from y 1.58 to y 6.5 in, so leave no big empty bands.
-   - **When text overflows:** cut words, never shrink below 9 pt.
+3. **Packed (the bar is a winning case-competition or operations-improvement deck, not a keynote):**
+   - **Word budget:** a core slide carries **120-250 words** of content (title, subtitle and source line not counted), never under 90. A light slide (rule 11) still carries 60+. `qa.js` counts them. A slide of one logo row, one photo and two short lines is a failed slide, however clean it looks.
+   - **Panels, not one block:** split the content area into **3-5 headed panels** (a header bar or `blockHead` + body each): 2x2, one big + two small, three columns over a takeaway strip, table + chart + insight box. One block alone fills the area only when it is a table, matrix or chart with 6+ rows and a takeaway under it.
+   - **Two layers per item:** a bold head plus 1-3 lines of evidence (a number, cause, example, owner, time frame or source fact), or 2-4 sub-bullets. A head with a two-word caption under it is a label, not an item.
+   - **Pictures carry text:** a logo, photo or 3D asset never fills a card alone. Put it beside 2-4 lines of facts (what it is, its number, why it matters), at most 40% of the card's area.
+   - **A so-what in every panel:** a highlighted figure, a bold insight line or a small result box, and a `takeaway` strip under most slides.
+   - **Text sizes:** body 9-11 pt, panel heads 11-12 pt, notes 9 pt.
+   - **Fill the slide:** the content area runs from y 1.58 to y 6.5 in, so leave no big empty bands and no half-empty cards.
+   - **When text overflows:** cut filler words, keep the facts; give the panel a bigger grid share or split it in two. Never shrink below 9 pt.
    - **Centred in its cell:** every item sits in the middle of its grid cell, both ways. A card, tile, quadrant, box or row never has its content stuck to the top with an empty band below. The blocks centre their content (`vstack` inside); when you draw with primitives, stack icon, title and text with `cd.vstack(s, rect, parts)` instead of fixed top offsets. If a cell still looks empty, give it fewer rows, a smaller share of the grid, or one more line of content.
 4. **Minimalist:**
    - **Colour:** one accent colour plus its light tint, black and white. Nothing else.
@@ -50,12 +55,12 @@ You build packed core slides as a **.pptx** (never PDF or any other output forma
     - **Small arrow markers:** where "->" reads too small (a marker before a cell, between table sides), use "|>" (`arrowMark`).
     - Big block arrows (shapes) are fine in flows.
     - `T()` auto-replaces stray dashes and arrows, but write it right anyway.
-11. **Never clone, always remix.** Follow the remix rules in `references/layouts.md`, section 5, and use the 250 recipes in `references/variants.md`:
+11. **Never clone, always remix.** Follow the remix rules in `references/layouts.md`, section 5, and use the 320 recipes in `references/variants.md`:
     - **The order comes from the context.** Pick a storyline from `references/storylines.md` (SL01-SL14) by what the audience must do and whether they already agree, choose its variant (A/B/C), then bend it (cut, merge, move a role). Two decks with different purposes never share an order, and a deck never repeats the order of an earlier deck (`plan_check.js` compares with the history).
-    - **No monotony:** alternate weight (text, visual, data), direction (horizontal, vertical, radial, grid), emphasis position and density from slide to slide, and put one breathing slide (`statement`, `heroStat`, `venn`, `photoPanel`, `cycle`) in every four. Never three slides of one weight in a row, never two dense slides in a row.
+    - **No monotony:** alternate weight (text, visual, data), direction (horizontal, vertical, radial, grid), emphasis position and density from slide to slide, and change the panel layout from slide to slide. **Dense is the default:** at most one light slide (`statement`, `heroStat`, `venn`, `photoPanel`, `cycle` as the main block) in every five, never two in a row, and even that one has a support panel with facts. Never three slides of one weight in a row.
     - **Content varies too, not only layout** (`references/content.md`): rotate title forms (claim, number, contrast, cause, action, comparison, condition, tension), item patterns (title-line, number-led, action, question, from-to, quote, label-value, paragraph, annotation, micro), item counts (2-7) and text length (micro, line, paragraph). No neighbouring slides with the same title form, or the same pattern with the same count.
     - Choose blocks from the content shape, not from a fixed recipe.
-    - Give every slide a recipe ID (V001-V250) and pull it at least two ways (stretch weights, flip, re-count, re-head, re-mark, re-emphasise, swap support). No recipe twice in a deck, no grid family twice in a row.
+    - Give every slide a recipe ID (V001-V320) and pull it at least two ways (stretch weights, flip, re-count, re-head, re-mark, re-emphasise, swap support). No recipe twice in a deck, no grid family twice in a row.
     - Recipes can be merged across groups when a slide carries two content shapes.
     - Every slide gets a different main block and grid.
     - Use at least three heading styles per deck.
@@ -68,6 +73,14 @@ You build packed core slides as a **.pptx** (never PDF or any other output forma
       - one grid of tiles (`iconGrid`, `cardGrid`, `imageCards` or `logoWall`),
       - 3D assets from the library on at least half of the slides, and one picture-led slide (`imageCards`, `persona`, or an isometric scene with `picture`).
     - **Case and process structures (group W):** decks that argue a case or diagnose a process lean on them: `scqa` as the executive summary, `persona`, `checkMatrix`, `fishbone` + `pareto`, `controlChart` + `formulaCard`, `journey`, `riskMatrix`, `marketSize`, `acronym`, `currentFuture`, `imageCards`. End dense slides with a `takeaway` strip (dashed accent box, 3D icon, one bold sentence), but not more than every other slide.
+    - **Financial engine (group X):** any deck that proposes an investment, a new business, a product launch or an improvement with a cost carries a financial chapter: market sizing (`marketSize`), unit economics (`unitEconomics`), profit and loss (`plTable`), cash flow and payback (`cashflowChart`), feasibility with formulas (`feasibility`: net present value, internal rate of return, discounted payback, profitability index), scenarios with an expected value (`scenarios`), sensitivity (`tornado`) and break-even (`breakEven`). Process-improvement decks add `formulaCard` with `cd.sixSigma(...).card` and `cd.capability(...).card`. Rules:
+      - **Compute, never type.** Build one assumptions object for the deck, run `cd.finModel(a)` once, and read every number on every slide (titles included) from it, `cd.flex(a, change)` for cases and sensitivities. A number typed by hand into a financial slide is a bug.
+      - **Show the formula and the numbers put in**, the way a case deck does ("NPV = Σ CFt ÷ (1 + r)^t - I0 ; r = 14%, I0 = 1.800"). The blocks print them; `formulaCard` takes the computed steps.
+      - **Assumptions are visible and sourced.** The first slide that uses a driver shows it in an `assumptions` panel with its basis: the source document, a cited figure, or "asumsi" when it is the deck's own estimate. Never present an estimate as a fact.
+      - **Claims follow the model.** Takeaways and titles that interpret results ("the biggest driver is...", "still positive in the downside") are written from the computed values (`tornado()` returns the ranking, `scenarios()` the expected value), never guessed. Re-read them after changing an assumption.
+      - **Sanity bounds:** margins within the industry's range, growth that the market size can hold (obtainable share under ~10% of serviceable unless the source says more), cost of capital 10-18% for Indonesian small and mid-sized projects unless the source gives one, tax 22% (Indonesian corporate rate) unless stated. Say which rate you used.
+      - Standard metric names (NPV, IRR, WACC, EBITDA, EBIT, ROI, LTV, CAC, DPMO) are allowed as written, with the full name in the tile head or formula once (rule 14 exception; `qa.js` knows them).
+    - **Dense case panels (group Y):** build most slides from 3-5 `cd.panel`s (bar, tint, or num for the numbered "1 ... 2 ...which results in ..." chain), each with `cd.bullets` of bold lead + evidence, a block, and a so-what.
     - **Read like a strategy-firm deck, not a template:** for decks of 6 or more slides, use at least two consulting staples from group T (`argumentList` executive summary, `house`, `heatmap`, `stackedBars`, `bubbleChart`, `slope`, `stairs`). Lead with the answer: when the deck argues a case, slide 1 is usually an `argumentList` executive summary or a verdict.
     - **No block more than twice in a deck, as main or support.** Count them in the plan. Support blocks rotate too: `statusTable`, `callout`, `noteTiles` and `iconList` are the usual repeats, so watch them.
     - **At least four different grid families** across a deck of 6 or more (cols, rows, band/rest, rest/foot, thirds, 2x2, L-shape).
@@ -238,12 +251,14 @@ Output is always a .pptx. When the client may edit numbers, use `cd.nativeChart`
 | `scripts/gen_assets3d.py` | Renders the manifest with Cloudflare Workers AI into `~/.cache/casedeck/assets3d/{512,256,128}`, removes the white, trims; `--only`, `--budget`, `--sheet` |
 | `scripts/render_win.ps1` | Windows renderer used by `render.sh` (PowerPoint export) |
 | `tests/v7-spec.js` | Test deck for the v7 blocks and 3D assets (fictional content) |
+| `scripts/casedeck.js` v8 | Financial engine: `finModel(a)` (profit and loss, free cash flow, discounted and cumulative flows, NPV, IRR, payback, discounted payback, ROI, PI), `flex(a, change)`, `fmtN` (brackets for negatives), `sixSigma`, `capability`; blocks `plTable`, `cashflowChart`, `feasibility`, `scenarios`, `tornado`, `unitEconomics`, `breakEven`, `assumptions`; dense-slide helpers `panel` (bar, tint, num) and `bullets` |
+| `tests/v8-spec.js` | Dense financial test deck: one fictional case end to end, every number computed |
 | `scripts/get_asset.py` | Downloads an image (cached by URL), removes the background (flood-fill, rembg or macOS Vision) and trims it to a transparent PNG; `--brand` keeps it in the logo cache |
 | `scripts/lift_subject.swift` | macOS Vision subject-lift helper. `get_asset.py` compiles it into `~/.cache/casedeck/bin` |
 | `scripts/setup.sh` | Installs the Node dependencies into `~/.cache/casedeck` and prints `NODE_PATH` |
 | `scripts/render.sh` | Renders a .pptx to one PNG per slide |
 | `references/layouts.md` | Content shape -> blocks, grid helpers, dials, remix rules, gallery index |
-| `references/variants.md` | 250 slide recipes (V001-V250) grouped by content shape, with ranges to pull each one; group S covers brands and tools with logos, group T consulting staples and real assets, group U the newer shapes and cross-group mixes, group V new structures with their item pattern, group W case and process structures with pictures |
+| `references/variants.md` | 250 slide recipes (V001-V250) grouped by content shape, with ranges to pull each one; group S covers brands and tools with logos, group T consulting staples and real assets, group U the newer shapes and cross-group mixes, group V new structures with their item pattern, group W case and process structures with pictures, group X the financial engine, group Y dense case panels |
 | `references/content.md` | Content variety: 8 title forms, 10 item patterns, item counts and text lengths, with the plan fields plan_check reads |
 | `references/storylines.md` | 14 storyline patterns (SL01-SL14) with variants: the slide order picked from the context, bending rules and the rhythm dials |
 | `scripts/plan_check.js` | Lints `plan.json` before building: repeats, rhythm, quotas, storyline, and order versus earlier decks (`--record` adds the deck to `~/.cache/casedeck/history.json`) |

@@ -15,9 +15,10 @@
 //                 "appendix": false, "role": "Cost of doing nothing", "recipe": "V109", "main": "bubbleChart", "support": ["stackPanel"],
 //                 "grid": "cols", "heads": ["line"], "weight": "data", "direction": "radial", "emphasis": "right",
 //                 "density": "medium", "assets": ["logo", "photo", "generated"],
-//                 "titleForm": "tension", "pattern": "number-led", "items": 4, "length": "line" }, ... ] }
+//                 "titleForm": "tension", "pattern": "number-led", "items": 4, "length": "detail", "words": 160 }, ... ] }
 // grid: cols | rows | band | foot | thirds | quad | lshape | full ; weight: text | visual | data
 // direction: horizontal | vertical | radial | grid ; emphasis: left | right | top | bottom | centre | none ; density: light | medium | dense
+// words: content words expected (title, subtitle, source not counted): 120+ (60+ on a light slide); dense is the default
 // titleForm, pattern, length: see references/content.md ; items: number of main items
 const fs = require("fs"), path = require("path"), os = require("os");
 const args = process.argv.slice(2), file = args.find((a) => !a.startsWith("--"));
@@ -35,11 +36,12 @@ const firstApx = ALL.findIndex((s) => s.appendix);
 if (firstApx >= 0 && ALL.slice(firstApx).some((s) => !s.appendix)) E("appendix slides must come after every core slide");
 const MAXUSE = mode === "full" ? 3 : 2;
 
-const CHART = ["columnChart", "barRank", "barCompare", "waterfall", "scoreGrid", "stackedBars", "bubbleChart", "slope", "heatmap", "stairs", "marimekko", "dumbbell", "driverTree", "pareto", "controlChart", "riskMatrix"];
+const CHART = ["plTable", "cashflowChart", "scenarios", "tornado", "unitEconomics", "breakEven", "columnChart", "barRank", "barCompare", "waterfall", "scoreGrid", "stackedBars", "bubbleChart", "slope", "heatmap", "stairs", "marimekko", "dumbbell", "driverTree", "pareto", "controlChart", "riskMatrix"];
 const TILE = ["iconGrid", "cardGrid", "logoWall", "fourBox", "questionGrid", "imageCards"];
 const STAPLE = ["argumentList", "house", "heatmap", "stackedBars", "bubbleChart", "slope", "stairs", "venn", "milestones", "statement", "orgTree", "cycle",
   "driverTree", "marimekko", "dumbbell", "annotatedPicture", "prosCons", "fourBox", "spectrum", "textColumns", "questionGrid", "zigzag",
-  "scqa", "persona", "checkMatrix", "fishbone", "pareto", "controlChart", "formulaCard", "journey", "riskMatrix", "marketSize", "acronym", "currentFuture"];
+  "scqa", "persona", "checkMatrix", "fishbone", "pareto", "controlChart", "formulaCard", "journey", "riskMatrix", "marketSize", "acronym", "currentFuture",
+  "plTable", "cashflowChart", "feasibility", "scenarios", "tornado", "unitEconomics", "breakEven", "assumptions"];
 const BREATH = ["statement", "heroStat", "venn", "photoPanel", "cycle", "textColumns", "annotatedPicture", "spectrum", "imageCards", "marketSize"];
 const blocksOf = (s) => [s.main, ...(s.support || [])].filter(Boolean);
 const has = (s, list) => blocksOf(s).some((b) => list.includes(b));
@@ -59,7 +61,8 @@ S.forEach((s, i) => {
 });
 const count = {};
 S.forEach((s) => blocksOf(s).forEach((b) => (count[b] = (count[b] || 0) + 1)));
-Object.entries(count).filter(([, c]) => c > MAXUSE).forEach(([b, c]) => E(`block ${b} used ${c} times (max ${MAXUSE}, main or support)`));
+const HELPERS = ["panel", "bullets"]; // panel heads and bullet bodies are the building unit of dense slides, not blocks
+Object.entries(count).filter(([b, c]) => c > MAXUSE && !HELPERS.includes(b)).forEach(([b, c]) => E(`block ${b} used ${c} times (max ${MAXUSE}, main or support)`));
 
 // ---- neighbours
 for (let i = 1; i < n; i++) {
@@ -67,11 +70,29 @@ for (let i = 1; i < n; i++) {
   if (a.grid && a.grid === b.grid) E(`${lbl(i - 1)} and ${lbl(i)}: same grid family "${b.grid}" in a row`);
   if (a.direction && a.direction === b.direction) E(`${lbl(i - 1)} and ${lbl(i)}: same direction "${b.direction}" in a row (alternate horizontal, vertical, radial, grid)`);
   if (a.emphasis && a.emphasis !== "none" && a.emphasis === b.emphasis) E(`${lbl(i - 1)} and ${lbl(i)}: emphasis sits "${b.emphasis}" on both`);
-  if (a.density === "dense" && b.density === "dense") E(`${lbl(i - 1)} and ${lbl(i)}: two dense slides in a row`);
+  if (a.density === "light" && b.density === "light") E(`${lbl(i - 1)} and ${lbl(i)}: two light slides in a row (dense is the default)`);
   if ((a.heads || [])[0] && (a.heads || [])[0] === (b.heads || [])[0]) W(`${lbl(i - 1)} and ${lbl(i)}: same first heading style "${b.heads[0]}"`);
 }
 for (let i = 2; i < n; i++) if (S[i].weight && S[i].weight === S[i - 1].weight && S[i].weight === S[i - 2].weight) E(`${lbl(i - 2)}-${i + 1}: three "${S[i].weight}" slides in a row`);
-if (n >= 4) for (let i = 0; i + 4 <= n; i++) if (!S.slice(i, i + 4).some((s) => has(s, BREATH))) { E(`slides ${i + 1}-${i + 4}: no breathing slide (${BREATH.join(", ")})`); break; }
+// ---- financial chapter: a case that asks for money needs the engine (variants.md group X)
+const FIN = ["plTable", "cashflowChart", "feasibility", "scenarios", "tornado", "unitEconomics", "breakEven"];
+const asksMoney = /business case|investas|investment|kelayakan|feasib|ekspansi|expansion|launch|peluncuran|bisnis baru|new business|competition|lomba|proposal|capex|modal/i.test([plan.context, plan.question, plan.storyline].join(" "));
+const finUsed = S.filter((s) => has(s, FIN)).length;
+if (asksMoney && n >= 6 && finUsed < 2) E(`the deck argues an investment or a business case but has ${finUsed} financial-engine slide(s): add at least two (${FIN.join(", ")}), computed with cd.finModel`);
+else if (asksMoney && finUsed < 1) W("the deck argues an investment: consider a feasibility or unit-economics slide (variants.md group X)");
+
+// ---- density: the bar is a case-competition deck (120-250 content words, 3-5 panels per slide)
+const light = S.filter((s) => s.density === "light" || BREATH.includes(s.main)).length;
+if (light > Math.max(1, Math.floor(n / 5))) E(`${light} light slides (max ${Math.max(1, Math.floor(n / 5))}: one in every five, dense is the default)`);
+if (n >= 3 && S.filter((s) => s.density === "dense").length < Math.ceil(n / 3)) E(`only ${S.filter((s) => s.density === "dense").length} dense slides (need ${Math.ceil(n / 3)}+: a third of the deck or more)`);
+S.forEach((s, i) => {
+  const min = s.density === "light" ? 60 : 120;
+  if (s.words == null) E(`${lbl(i)}: add "words" (expected content words, ${min}+)`);
+  else if (s.words < min) E(`${lbl(i)}: ${s.words} words planned, need ${min}+ (pull more facts from the source or merge with a neighbour)`);
+  else if (s.words > 280) W(`${lbl(i)}: ${s.words} words planned; over 280 rarely fits at 9 pt`);
+  const need = s.density === "dense" ? 3 : 2;
+  if (blocksOf(s).length < need) E(`${lbl(i)}: ${blocksOf(s).length} block(s); a ${s.density || "medium"} slide needs ${need}+ (main + support panels: 3-5 headed panels on screen)`);
+});
 
 // ---- deck-level variety and quotas
 const heads = new Set(S.flatMap((s) => s.heads || []));
@@ -108,7 +129,10 @@ const forms = new Set(S.map((s) => s.titleForm).filter(Boolean)), pats = new Set
 const lens = new Set(S.map((s) => s.length).filter(Boolean)), counts = new Set(S.map((s) => s.items).filter(Boolean));
 if (n >= 5 && forms.size < (n >= 8 ? 4 : 3)) E(`only ${forms.size} title forms (need ${n >= 8 ? 4 : 3}+)`);
 if (n >= 6 && pats.size < 4) E(`only ${pats.size} item patterns (need 4+)`);
-if (n >= 6 && !(lens.has("micro") && lens.has("paragraph"))) E("deck needs at least one micro slide and one paragraph slide");
+if (n >= 6 && !lens.has("paragraph")) E("deck needs at least one paragraph slide");
+const rich = S.filter((s) => s.length === "detail" || s.length === "paragraph").length;
+if (n >= 2 && rich < Math.ceil(n / 2)) E(`only ${rich} slides with detail or paragraph text (need ${Math.ceil(n / 2)}+: micro and line text are labels inside panels)`);
+S.forEach((s, i) => { if (s.length && !["micro", "line", "detail", "paragraph"].includes(s.length)) E(`${lbl(i)}: length "${s.length}" unknown (micro, line, detail, paragraph)`); });
 if (n >= 5 && counts.size < 3) E(`only ${counts.size} different item counts (need 3+)`);
 
 // ---- story logic: titles are conclusions, together they answer the governing question

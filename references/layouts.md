@@ -124,7 +124,7 @@ Across one deck, use at least three heading styles, and never the same grid on t
 4. With a reference deck, copy its density, colours and feel, not its block sequence. If the plan maps 1:1 onto the reference's slides, redo the plan.
 5. Slide order comes from a storyline in `references/storylines.md`, chosen from the context (proposal, diagnostic, business case, selection...), with its variant and bends. Never the same order as a previous deck.
 6. Before building, write the plan as `slide: content shape -> main block + grid + head`, then check it against rules 1-5.
-7. **Rhythm:** alternate weight (text, visual, data), direction (horizontal, vertical, radial, grid), emphasis position and density from slide to slide, with one breathing slide in every four (storylines.md section 4).
+7. **Rhythm:** alternate weight (text, visual, data), direction (horizontal, vertical, radial, grid), emphasis position and panel layout from slide to slide. Dense is the default, light slides at most one in five (storylines.md section 4, SKILL.md rule 3 word budget).
 8. **Content variety:** vary title forms, item patterns, item counts and text length (`references/content.md`).
 9. Run `scripts/plan_check.js` on the plan; it enforces 1-8 and the quotas.
 

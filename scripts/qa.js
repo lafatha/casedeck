@@ -1,19 +1,25 @@
 #!/usr/bin/env node
 // qa.js - automatic checks on a built deck, so quality does not depend on eyeballing renders alone.
-// Usage: NODE_PATH=<deps> node qa.js deck.pptx [--brands "Coupa,SAP"] [--allow "SAP,IBM"] [--strict]
+// Usage: NODE_PATH=<deps> node qa.js deck.pptx [--brands "Coupa,SAP"] [--allow "SAP,IBM"] [--light 4] [--strict]
+//   --no-density  skip the word and panel counts (block galleries and snapshot tests only)
+//   --light   slide numbers planned as light (60+ content words allowed instead of 90+)
 //   --brands  brand names that must have a picture (logo) on every slide that names them
 //   --allow   all-caps words that are allowed (official brand names); everything else in caps counts as an acronym
 //   --strict  warnings also fail the run
 // Checks: text under 9 pt, em/en dashes and unicode arrows, acronyms, banned shapes (rounded rectangles, shadows),
 // shapes off the slide, anything extra bottom-left, likely text overflow, text boxes overlapping each other,
-// content stuck to the top of its box, empty horizontal bands in the content area, brands named without a logo.
+// content stuck to the top of its box, empty horizontal bands in the content area, brands named without a logo,
+// thin slides (content words under 90 = error, under 120 = warning; title, subtitle and source line not counted).
 // Exit code 1 on any ERROR (or any WARN with --strict). Render and look at the slides as well: this catches most, not all.
 const fs = require("fs"), JSZip = require("jszip");
 const args = process.argv.slice(2), file = args.find((a) => !a.startsWith("--"));
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : ""; };
 if (!file) { console.error("usage: node qa.js deck.pptx [--brands A,B] [--allow SAP,IBM] [--strict]"); process.exit(2); }
 const brands = opt("--brands").split(",").map((b) => b.trim()).filter(Boolean);
-const allow = new Set(opt("--allow").split(",").map((b) => b.trim()).filter(Boolean));
+const lightSet = new Set(opt("--light").split(",").map((x) => +x).filter(Boolean));
+// standard finance and quality metric names that case decks print as-is (always spelled out once in the formula or head)
+const METRICS = ["NPV", "IRR", "WACC", "EBITDA", "EBIT", "ROI", "PI", "LTV", "CAC", "DPMO", "CF"];
+const allow = new Set(opt("--allow").split(",").map((b) => b.trim()).filter(Boolean).concat(METRICS));
 const EMU = 914400, SW = 13.333, SH = 7.5, CT = 1.58, CB = 6.5;
 const out = [], E = (n, m) => out.push(["ERROR", n, m]), W = (n, m) => out.push(["warn ", n, m]);
 
@@ -93,6 +99,14 @@ const overlapArea = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.
     for (const [a, b] of cover) { if (a > cur) gap = Math.max(gap, a - cur); cur = Math.max(cur, b); }
     gap = Math.max(gap, CB - cur);
     if (gap > 0.6) W(n, `empty band of ${gap.toFixed(2)} in across the content area`);
+    // density: count content words (not the title or subtitle placeholders, not the source line or page number)
+    const body = S.filter((s) => s.text && !s.isPh && s.y < 6.6 && s.y + s.h > CT - 0.05);
+    const words = body.reduce((a, s) => a + s.text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length, 0);
+    const isLight = lightSet.has(n), floor = isLight ? 60 : 90, dens = !args.includes("--no-density");
+    if (!dens) {}
+    else if (words < floor) E(n, `thin slide: ${words} content words (need 120-250${isLight ? "; 60+ on a light slide" : "; pass --light " + n + " if it is the planned light slide"})`);
+    else if (!isLight && words < 120) W(n, `${words} content words; aim for 120-250 with 3-5 headed panels`);
+    if (dens && !isLight && body.length < 8) W(n, `only ${body.length} text boxes in the content area; dense slides have 3-5 panels with heads, evidence and a so-what`);
     // brands
     for (const br of brands) if (new RegExp(`\\b${br.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(slideText) && !S.some((s) => s.kind === "pic")) E(n, `"${br}" is named but the slide has no logo picture`);
   }

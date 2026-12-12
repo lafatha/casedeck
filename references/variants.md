@@ -1,6 +1,6 @@
-# casedeck variant catalog: 250 slide recipes
+# casedeck variant catalog: 320 slide recipes
 
-A recipe is a starting point, not a template. Pick one per slide (V001-V250), then **pull it** to fit the content: stretch the weights inside their range, flip sides, change the item count, swap a heading style. Two slides in one deck never use the same recipe, and two neighbouring slides never use the same grid family.
+A recipe is a starting point, not a template. Pick one per slide (V001-V320), then **pull it** to fit the content: stretch the weights inside their range, flip sides, change the item count, swap a heading style. Two slides in one deck never use the same recipe, and two neighbouring slides never use the same grid family.
 
 ## How to read a recipe
 
@@ -408,6 +408,90 @@ Structures that winning case-competition and operations-improvement decks repeat
 | V248 | `cols 1:1` | `fourBox` with 3D swot icons | `takeaway` under the right column | label-value | |
 | V249 | `rest / foot 0.8` | `hubSpoke` with 3D icons (five forces) | `takeaway` | label-value | spokes 5 |
 | V250 | `cols 1.2:1` | `logicTree` (question -> issues -> root causes) | `imageCards` 2 (solutions) | question + micro | |
+
+## X. Financial engine (V251-V285)
+
+The financial chapter of a business case: market sizing, unit economics, profit and loss, cash flow, feasibility, scenarios, sensitivity, break-even, funding. **Every number comes from `cd.finModel` / `cd.flex` / `cd.sixSigma` / `cd.capability`**, built once per deck from an assumptions object, so the title, the table, the chart and the takeaway agree. Each recipe shows the formula with its numbers put in, and an assumptions or basis panel when the slide is the first to use a number. Panels are `cd.panel` (bar, tint or num); body text is `cd.bullets`. Words: 150-250.
+
+| ID | Grid | Main | Support | Pattern | Pull |
+|---|---|---|---|---|---|
+| V251 | `rows 1.9:1` then `cols 1:1:1.1` | `plTable` full ladder, `hi: "ebitda"` | 3 tint panels: margin driver bullets, cost bullets, `assumptions` | number-led + label-value | hi row ebitda or nopat; cumulative / share columns on or off |
+| V252 | `cols 1.7:1` | `plTable` short (revenue, gross, ebitda, nopat + their % rows) | `panel` bar with `assumptions` 5-6 rows + `takeaway` | number-led | short or full ladder |
+| V253 | `rows 1:1` | `plTable` 6 lines (revenue to ebitda) | `cashflowChart` "fcf" yearly + `panel` num bullets beside it | number-led | which series |
+| V254 | `rows 1.05:1`, top `cols 1.55:1` | `panel` num 1 `cashflowChart` cumD | num 2 bullets + num 3 `feasibility` x4 across | number-led + formula | 4 tiles in one row |
+| V255 | `cols 1:1` | `cashflowChart` cum (undiscounted) | `feasibility` 2x2 (npv, irr, payback, roi) | number-led | cum or cumD |
+| V256 | `rows 1:1.15` | `feasibility` x3 (npv, irr, dpayback) | `plTable` lines fcf-related: ebitda, da, tax, nopat, capex, dwc, fcf | formula + number-led | tiles 3 or 4 |
+| V257 | `cols 1.45:1` + foot takeaway | `scenarios` 3 cases + expected-value strip | `tornado` 5-6 drivers ±20% | number-led | hi case; pct 10/20/30 |
+| V258 | `rows 1:1` | `scenarios` 3-4 cases | `panel` tint bullets per case trigger + `riskMatrix` mini | number-led + action | 3 or 4 cases |
+| V259 | `cols 1.2:1` | `tornado` full height | `panel` num bullets: top two drivers and how to lock them | number-led + action | drivers 5-7 |
+| V260 | `cols 1.35:1:1` + foot takeaway | `breakEven` | `formulaCard` x2 (`sixSigma().card`, `capability().card`) | formula | which card first |
+| V261 | `cols 1.3:1` | `breakEven` per outlet / per month | `assumptions` (fixed cost lines with basis) + `kpiStrip` units per day | formula + label-value | unit per day or month |
+| V262 | `cols 1.75:1` + foot takeaway | `unitEconomics` 2-4 segments, `hi` the winner | `panel` bar bullets "reading per segment" + tint panel "moves" | number-led + action | hi segment; bench 3 |
+| V263 | `rows 1.6:1` | `unitEconomics` | `kpiStrip` (ratio, payback months, contribution) per segment | number-led | |
+| V264 | `cols 1.35:1` + foot takeaway | `marketSize` total / serviceable / obtainable with formulas in each text | `assumptions` 5-6 rows with basis | number-led + label-value | levels 3 |
+| V265 | `cols 1:1:1` | `panel` num x3: market, share, revenue (each with a big number + formula line) | none, `takeaway` under | formula | |
+| V266 | `cols 1.4:1` | `driverTree` revenue = volume x price (values from the model) | `plTable` 3 lines (revenue, gross, ebitda) | number-led | depth 2-3 |
+| V267 | `rows 1:1` | `waterfall` investment use (land, machines, working capital, reserve = total `capex0`) | `table` funding sources + `takeaway` | number-led | steps 4-6 |
+| V268 | `cols 1:1.2` | `stackedBars` revenue by stream per year | `plTable` revenue + gross only + `panel` num bullets | number-led | streams 2-4 |
+| V269 | `cols 1.3:1` | `nativeChart` line (revenue vs ebitda, editable) | `feasibility` 2 tiles (npv, irr) stacked | number-led | |
+| V270 | full | `table` capex and opex budget (item, qty, unit price, total, basis) with a total row | `takeaway` | label-value | rows 6-9 |
+| V271 | `cols 1:1` | `formulaCard` net present value with its put-in steps (from `feasibility` text) | `cashflowChart` dcf yearly | formula | |
+| V272 | `rows 1:1` | `plTable` per scenario (base vs downside columns via two models) | `scenarios` 2 cases | number-led | |
+| V273 | `cols 1.2:1:1` | `panel` bar `bullets` (problem cost today) | `heroStat` (cost of doing nothing, computed) + `feasibility` 1 tile | number-led + tension | |
+| V274 | `rows 2.4:1` | `gantt` rollout by quarter | `kpiStrip` capex per phase (sums to `capex0`) | title-line + number-led | phases 3-4 |
+| V275 | `cols 1.5:1` | `heatmap` two-way sensitivity (price x volume grid of NPVs from `flex`) | `panel` num bullets (safe zone, break line) | number-led | grid 4x4 or 5x5 |
+| V276 | `cols 1:1` | `columnChart` cost of capital build-up (risk-free + premium = WACC) | `assumptions` with basis + `takeaway` | formula + label-value | |
+| V277 | `rows 1:1` | `barCompare` payback by option (2-4 options, each its own model) | `feasibility` per chosen option | number-led | options 2-4 |
+| V278 | `cols 1:1:1` | `panel` num x3 each with `cashflowChart` cumD (one per option) | `takeaway` (pick) | number-led | |
+| V279 | `cols 1.6:1` | `plTable` P&L for one outlet (unit-level economics) | `breakEven` compact | number-led + formula | |
+| V280 | `rows 1:1` | `kpiStrip` grad (NPV, IRR, payback, PI from the model) | `scenarios` 3 cases | number-led | |
+| V281 | `cols 1.25:1` | `pareto` of cost lines (from the model's cost split) | `panel` bullets (top two costs and the lever) + `takeaway` | number-led + action | cut 80 |
+| V282 | `cols 1:1` | `riskMatrix` with financial triggers ("volume -20%") | `tornado` compact (the same drivers) | label-value + number-led | |
+| V283 | `rows 1.2:1` | `table` funding structure (equity, loan, grant, share, cost) | `feasibility` x3 on equity cash flow | label-value + formula | |
+| V284 | `cols 1.2:1` | `controlChart` before/after | `formulaCard` (`capability().card`) + cost of poor quality line | number-led + formula | |
+| V285 | `cols 1:1:1` | `formulaCard` x3 (`sixSigma` before, after, target) | `takeaway` | formula | which card in the accent |
+
+## Y. Dense case panels (V286-V320)
+
+The slide build that case-competition and industrial-engineering decks use most: **3-5 headed panels**, each with a bold lead, 2-4 evidence bullets with numbers, a picture or chart, and a so-what. Panel heads: `cd.panel` with `style: "bar"` (gradient bar), `"tint"` or `"num"` (numbered lead sentence: "1 Our revenue is diversified...", "2 ...which results in..."). Words: 160-250. Never one panel alone.
+
+| ID | Grid | Main | Support | Pattern | Pull |
+|---|---|---|---|---|---|
+| V286 | `cols 1:1.05`, left `rows 1:1` + foot takeaway | num 1 problem bullets, num 2 proposal bullets | right: `kpiStrip` outline 3 + num 3 "why now" bullets | number-led + action | executive summary |
+| V287 | 2x2 `panel` num 1-4 | each a chart or block + one lead sentence that continues the previous ("...which results in...") | none | tension -> answer chain | which block per quadrant |
+| V288 | `cols 1:1` | left: `panel` bar "What?" text + "Why?" 3-4 icon bullets | right: `panel` bar "How?" `processH` 3 steps + "Benefit" `kpiStrip` | title-line + number-led | what/why/how/benefit |
+| V289 | `cols 1.5:1` + foot takeaway | `persona` x3 stacked (compact rows) | `table` brand / position / value / insight with logos | label-value | personas 2-3 |
+| V290 | `cols 1:1:1` | `panel` bar x3: problem, root cause, fix (each 3 bullets + 3D icon) | `takeaway` | cause -> action | |
+| V291 | `rows 1:1` | top `cols 1:1:1:1` `imageCards` (pillars) | bottom `panel` tint `table` (pillar, initiative, owner, KPI) | title-line + label-value | pillars 3-4 |
+| V292 | `cols 1.2:1` | `panel` bar `fishbone` | `panel` bar `pareto` + `takeaway` | micro + number-led | |
+| V293 | `cols 1:1` | `panel` bar `checkMatrix` (data collection per day) | `formulaCard` (`sixSigma`) + sigma hero | number-led + formula | measure phase |
+| V294 | `cols 1.3:1` | `panel` bar `controlChart` | `panel` tint `statusTable` (out-of-control points, cause, action) | number-led + action | |
+| V295 | `cols 1:1:1` | `panel` num x3 (define, measure, analyse) each with 3 bullets and a number | `takeaway` | number-led | phase tracker via `chapter` |
+| V296 | `rows 1:1.3` | `scqa` 3 rows compact | `panel` bar x3 across (initiatives with value tags) | micro + number-led | |
+| V297 | `cols 1:1.4` | `panel` bar `riskMatrix` 3x3 | `table` risk / level / trigger / mitigation / owner / cost + total row | label-value + action | risks 5-8 |
+| V298 | `rows 1.3:1` | `gantt` with 3-4 swimlanes (product, price, place, promotion) | `panel` x3 small: risk, mitigation, financial payback number | title-line + number-led | |
+| V299 | `cols 1:1` | `currentFuture` | `panel` bar `kpiStrip` (time, cost, error before vs after) + `takeaway` | micro + number-led | |
+| V300 | `cols 1.2:1` | `journey` 5 stages with pain row | `panel` num bullets (top 3 pains -> fixes) | annotation + action | |
+| V301 | `cols 1:1` | `panel` bar `marketSize` | `panel` bar `logoWall` (players) + share bullets | number-led + micro | logos for every brand |
+| V302 | `cols 1:1:1` | `panel` bar x3 competitor profiles (logo, position, price, strength, weakness) | `checkMatrix` us vs them under | label-value | players 3 |
+| V303 | `rows 1:1` | `panel` bar `acronym` cols (coined strategy) | `panel` tint `table` (pillar, action, KPI, quarter) | title-line | letters 3-5 |
+| V304 | `cols 1.4:1` | `panel` bar `annotatedPicture` (3D scene with callouts) | `panel` num bullets + `kpiStrip` | annotation + number-led | |
+| V305 | `cols 1:1:1:1` | `panel` tint x4 KPI tree (north star -> 3 inputs) | `driverTree` compact under | number-led | |
+| V306 | `rows 1:1` | `panel` bar `fourBox` SWOT with 3 bullets each | `panel` tint `prosCons` "so what" (strategies SO/WT) | label-value + action | |
+| V307 | `cols 1.3:1` | `panel` bar `hubSpoke` (ecosystem, logos) | `panel` bar bullets "spillover benefits" with numbers + `takeaway` | number-led | |
+| V308 | `cols 1:1` | `panel` num `quoteWall` (interview voices) | `panel` num `barRank` (how many said it) | quote + number-led | quotes from the source only |
+| V309 | `cols 1.2:1:1` | `panel` bar `table` survey result | `panel` bar `columnChart` + `panel` tint bullets | number-led | |
+| V310 | `rows 1:1` | `panel` bar `processH` chevrons (how the solution works) | `panel` bar x3 (benefit per stakeholder with numbers) | title-line + number-led | |
+| V311 | `cols 1:1.3` | `panel` bar `orgTree` (who runs it) | `panel` bar `table` (role, headcount, monthly cost, total) | label-value + number-led | cost feeds opex |
+| V312 | `cols 1:1` | `panel` bar `milestones` (12-36 months) | `panel` bar `kpiStrip` + bullets (targets per milestone) | number-led | |
+| V313 | `cols 1.5:1` | `panel` bar `heatmap` (segment x need) | `panel` num bullets (white space to attack) | label-value + action | |
+| V314 | `rows 1:1` | `panel` bar `imageCards` 4 (features) | `panel` tint `unitEconomics` 2 segments | micro + number-led | |
+| V315 | `cols 1:1:1` | `panel` num x3: "1 revenue streams" `stackedBars`, "2 payback" `cashflowChart`, "3 feasibility" `feasibility` 2 tiles | `takeaway` | number-led chain | financial summary |
+| V316 | `cols 1:1` | `panel` bar `slope` (before -> after per metric) | `panel` bar `formulaCard` (improvement %) | from-to + formula | |
+| V317 | `cols 1.25:1` | `panel` bar `bubbleChart` (attractiveness x ability, size = market) | `panel` tint bullets per bubble + `takeaway` | number-led | |
+| V318 | `rows 1.2:1` | `panel` bar `zigzag` 5 steps (implementation) | `panel` x3: cost, owner, KPI | title-line + label-value | |
+| V319 | `cols 1:1:1` | `panel` bar `persona` + `panel` bar `journey` 3 stages + `panel` bar `imageCards` 2 (solutions) | `takeaway` | label-value + annotation | |
+| V320 | 2x3 grid | `panel` tint x6 (each one number + one line + 3D icon): the impact board | `takeaway` | number-led | 6 tiles; hi one tile |
 
 ## Planning a deck with the catalog
 

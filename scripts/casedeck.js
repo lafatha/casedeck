@@ -1757,3 +1757,369 @@ async function imageCards(s, { x, y, w, h }, { items, hi = -1, band = "tint" }) 
 }
 
 Object.assign(module.exports, { asset3d, imageCards, takeaway, scqa, persona, checkMatrix, fishbone, pareto, controlChart, riskMatrix, journey, acronym, marketSize, formulaCard, currentFuture });
+
+// ================================================================ V8: FINANCIAL ENGINE, PROCESS MATHS AND DENSE PANELS
+// Every number on a financial or quality slide is COMPUTED here from stated assumptions, never typed by hand,
+// so totals, margins, cash flows, net present value, internal rate of return, payback and scenarios agree with each other.
+// The blocks print the formula and the numbers put into it, like a case-competition financial engine.
+
+const FL = {
+  id: { revenue: "Pendapatan", cogs: "(-) Harga pokok penjualan", gross: "Laba kotor", grossPct: "Margin kotor %", opex: "(-) Biaya operasional",
+    ebitda: "EBITDA", ebitdaPct: "Margin EBITDA %", da: "(-) Penyusutan", ebit: "EBIT", tax: "(-) Pajak", nopat: "Laba operasi setelah pajak",
+    capex: "(-) Belanja modal", dwc: "(-) Modal kerja", fcf: "Arus kas bebas", cum: "Arus kas kumulatif", dcf: "Arus kas terdiskonto", cumD: "Kumulatif terdiskonto",
+    item: "Pos", cumCol: "Kumulatif", pctCol: "% pendapatan", year: "tahun", years: "tahun", months: "bulan", invest: "Investasi" },
+  en: { revenue: "Revenue", cogs: "(-) Cost of goods sold", gross: "Gross profit", grossPct: "Gross margin %", opex: "(-) Operating expenses",
+    ebitda: "EBITDA", ebitdaPct: "EBITDA margin %", da: "(-) Depreciation", ebit: "EBIT", tax: "(-) Tax", nopat: "Operating profit after tax",
+    capex: "(-) Capital expenditure", dwc: "(-) Working capital", fcf: "Free cash flow", cum: "Cumulative cash flow", dcf: "Discounted cash flow", cumD: "Cumulative discounted",
+    item: "Line item", cumCol: "Cumulative", pctCol: "% of revenue", year: "year", years: "years", months: "months", invest: "Investment" },
+};
+const at = (v, i) => (Array.isArray(v) ? v[i] : v);
+const sum = (a) => a.reduce((p, q) => p + q, 0);
+
+// Number format for money tables: thousands separator by language, negatives in brackets (consulting style).
+function fmtN(v, { lang = "id", dec = 0, paren = true, pct = false, prefix = "", suffix = "" } = {}) {
+  if (v == null || Number.isNaN(v)) return "-";
+  if (pct) return numFmt(v * 100, { lang, decimals: dec === 0 ? 1 : dec }) + "%";
+  const t = prefix + numFmt(Math.abs(v), { lang, decimals: dec }) + suffix;
+  return v < 0 ? (paren ? `(${t})` : "-" + t) : t;
+}
+
+// finModel(a) - a simple, auditable project model.
+// a = { years: ["2026", ...] (operating years), y0: "2025" (investment year label),
+//       revenue: [..] | volume: [..] + price: n | [..],  cogsPct: 0.45 | [..],  opex: [..] | opexPct: 0.2 | [..],
+//       capex0: 120 (investment in year 0), capex: [..] (later capital spending, optional), life: 5 (straight-line depreciation),
+//       taxRate: 0.22, wacc: 0.12, wc: 0 (working capital as a share of the revenue change), terminalGrowth: null | 0.03 }
+// Returns arrays per operating year (revenue, cogs, gross, grossPct, opex, ebitda, ebitdaPct, da, ebit, tax, nopat, capex, dwc, fcf)
+// and per year including year 0 (cf, df, dcf, cum, cumD), plus npv, irr, payback, dPayback, roi, pi and the break-even labels.
+// Tax is charged only on a positive operating profit (no loss carry-forward): say so in the assumptions panel.
+function finModel(a) {
+  const n = a.years.length, life = a.life || 5, tr = a.taxRate ?? 0.22, r = a.wacc ?? 0.12;
+  const revenue = a.revenue ? a.revenue.slice() : a.years.map((_, i) => at(a.volume, i) * at(a.price, i));
+  const cogs = revenue.map((v, i) => v * at(a.cogsPct ?? 0, i));
+  const gross = revenue.map((v, i) => v - cogs[i]);
+  const opex = a.opex ? a.opex.slice() : revenue.map((v, i) => v * at(a.opexPct ?? 0, i));
+  const ebitda = gross.map((v, i) => v - opex[i]);
+  const capex = a.years.map((_, i) => (a.capex ? a.capex[i] || 0 : 0)), c0 = a.capex0 || 0;
+  const da = a.years.map((_, i) => (i < life ? c0 / life : 0) + capex.reduce((p, c, j) => p + (j <= i && i < j + life ? c / life : 0), 0));
+  const ebit = ebitda.map((v, i) => v - da[i]);
+  const tax = ebit.map((v) => Math.max(0, v * tr));
+  const nopat = ebit.map((v, i) => v - tax[i]);
+  const dwc = revenue.map((v, i) => (a.wc || 0) * (v - (i ? revenue[i - 1] : 0)));
+  const fcf = nopat.map((v, i) => v + da[i] - capex[i] - dwc[i]);
+  const cf = [-c0, ...fcf], df = cf.map((_, t) => 1 / (1 + r) ** t), dcf = cf.map((v, t) => v * df[t]);
+  const cumOf = (x) => x.reduce((acc, v) => (acc.push((acc.length ? acc[acc.length - 1] : 0) + v), acc), []);
+  const cum = cumOf(cf), cumD = cumOf(dcf);
+  let tv = 0;
+  if (a.terminalGrowth != null) tv = (fcf[n - 1] * (1 + a.terminalGrowth) / (r - a.terminalGrowth)) * df[n];
+  const npv = sum(dcf) + tv;
+  const npvAt = (k) => cf.reduce((p, v, t) => p + v / (1 + k) ** t, 0);
+  let irr = null, lo = -0.99, hi = 10;
+  if (npvAt(lo) * npvAt(hi) < 0) { for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2; if (npvAt(lo) * npvAt(m) <= 0) hi = m; else lo = m; } irr = (lo + hi) / 2; }
+  const pb = (c, flows) => { const t = c.findIndex((v) => v >= 0); if (t < 0) return null; if (t === 0) return { years: 0, t: 0, before: 0, next: 0 }; return { years: t - 1 + -c[t - 1] / flows[t], t, before: c[t - 1], next: flows[t] }; };
+  const payback = pb(cum, cf), dPayback = pb(cumD, dcf);
+  const capTotal = c0 + sum(capex);
+  const roi = capTotal ? (sum(fcf) + sum(capex) - capTotal) / capTotal : null;
+  const pi = c0 ? (npv + c0) / c0 : null;
+  const labels = [a.y0 || "Y0", ...a.years];
+  return { a, n, years: a.years, labels, wacc: r, taxRate: tr, capex0: c0, revenue, cogs, gross, grossPct: gross.map((v, i) => (revenue[i] ? v / revenue[i] : 0)),
+    opex, ebitda, ebitdaPct: ebitda.map((v, i) => (revenue[i] ? v / revenue[i] : 0)), da, ebit, tax, nopat, capex, dwc, fcf, cf, df, dcf, cum, cumD, tv, npv, irr,
+    payback, dPayback, roi, pi, bep: payback ? labels[payback.t] : null, bepD: dPayback ? labels[dPayback.t] : null };
+}
+
+// Flex a model's assumptions: change = { revenue: -0.2, cogsPct: 0.1, opex: 0.15, capex0: 0.2, wacc: 0.3, price: .., volume: .. }
+// Each value multiplies that assumption by (1 + value). "revenue" flexes revenue, or volume when the model is built from volume x price;
+// "opex" flexes opex or opexPct, whichever the model uses.
+function flex(a, change = {}) {
+  const b = JSON.parse(JSON.stringify(a)), mul = (v, f) => (Array.isArray(v) ? v.map((x) => x * f) : v * f);
+  for (const [k, d] of Object.entries(change)) {
+    let key = k;
+    if (k === "revenue" && b.revenue == null) key = "volume";
+    if (k === "opex" && b.opex == null) key = "opexPct";
+    if (b[key] == null) { if (key === "wacc") b.wacc = 0.12 * (1 + d); else if (key === "taxRate") b.taxRate = 0.22 * (1 + d); continue; }
+    b[key] = mul(b[key], 1 + d);
+  }
+  return finModel(b);
+}
+
+// Six Sigma maths: defects per million opportunities, process yield and sigma level (with the usual 1.5 shift).
+// Acklam's rational approximation of the inverse normal distribution.
+const normInv = (p) => {
+  const A = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924], B = [-54.4760987982241, 161.585836858041, -155.698979859887, 66.8013118877197, -13.2806815528857],
+    C = [-0.00778489400243029, -0.322396458041136, -2.40075827716184, -2.54973253934373, 4.37466414146497, 2.93816398269878], D = [0.00778469570904146, 0.32246712907004, 2.445134137143, 3.75440866190742];
+  const q0 = Math.min(Math.max(p, 1e-12), 1 - 1e-12);
+  if (q0 < 0.02425) { const q = Math.sqrt(-2 * Math.log(q0)); return (((((C[0] * q + C[1]) * q + C[2]) * q + C[3]) * q + C[4]) * q + C[5]) / ((((D[0] * q + D[1]) * q + D[2]) * q + D[3]) * q + 1); }
+  if (q0 > 1 - 0.02425) { const q = Math.sqrt(-2 * Math.log(1 - q0)); return -(((((C[0] * q + C[1]) * q + C[2]) * q + C[3]) * q + C[4]) * q + C[5]) / ((((D[0] * q + D[1]) * q + D[2]) * q + D[3]) * q + 1); }
+  const q = q0 - 0.5, rr = q * q; return (((((A[0] * rr + A[1]) * rr + A[2]) * rr + A[3]) * rr + A[4]) * rr + A[5]) * q / (((((B[0] * rr + B[1]) * rr + B[2]) * rr + B[3]) * rr + B[4]) * rr + 1);
+};
+// sixSigma({units, opps, defects, lang}) -> { dpmo, yieldPct, sigma, card } ; card goes straight into formulaCard().
+function sixSigma({ units, opps, defects, lang = "id" }) {
+  const dpmo = defects / (units * opps) * 1e6, y = 1 - dpmo / 1e6, sigma = normInv(y) + 1.5, f = (v, d = 0) => numFmt(v, { lang, decimals: d }), id = lang === "id";
+  return { dpmo, yieldPct: y, sigma, card: {
+    title: id ? "Tingkat cacat dan sigma" : "Defect rate and sigma level",
+    formula: id ? "DPMO = cacat ÷ (unit x peluang per unit) x 1.000.000" : "DPMO = defects ÷ (units x opportunities per unit) x 1,000,000",
+    steps: [`${f(defects)} ÷ (${f(units)} x ${f(opps)}) x ${f(1e6)} = ${f(dpmo)}`,
+      `${id ? "Hasil proses" : "Yield"} = 1 - ${f(dpmo)} ÷ ${f(1e6)} = ${f(y * 100, 2)}%`,
+      `Sigma = ${id ? "invers normal" : "inverse normal"}(${f(y, 4)}) + ${f(1.5, 1)} = ${f(sigma, 2)}`],
+    result: `${f(sigma, 2)} sigma`, label: `DPMO ${f(dpmo)}` } };
+}
+// capability({usl, lsl, mean, sd, lang}) -> { cp, cpk, card } (process capability indices)
+function capability({ usl, lsl, mean, sd, lang = "id" }) {
+  const f = (v, d = 2) => numFmt(v, { lang, decimals: d }), cp = (usl - lsl) / (6 * sd), cu = (usl - mean) / (3 * sd), cl = (mean - lsl) / (3 * sd), cpk = Math.min(cu, cl), id = lang === "id";
+  return { cp, cpk, card: { title: id ? "Kapabilitas proses" : "Process capability",
+    formula: id ? "Cp = (atas - bawah) ÷ 6σ\nCpk = min(atas - μ ; μ - bawah) ÷ 3σ" : "Cp = (upper - lower) ÷ 6σ\nCpk = min(upper - μ ; μ - lower) ÷ 3σ",
+    steps: [`Cp = (${f(usl)} - ${f(lsl)}) ÷ (6 x ${f(sd)}) = ${f(cp)}`, `Cpk = min(${f(cu)} ; ${f(cl)}) = ${f(cpk)}`],
+    result: `Cpk ${f(cpk)}`, label: cpk >= 1.33 ? (id ? "Proses mampu (≥ 1,33)" : "Capable (≥ 1.33)") : (id ? "Belum mampu (< 1,33)" : "Not capable (< 1.33)") } };
+}
+
+// Headed panel: the building unit of a dense slide. Draws the head and returns the body rect to put a block or bullets in.
+// style: "bar" (gradient bar + thin frame, default) | "tint" (tint bar + frame) | "num" (accent number circle + bold lead sentence, no frame)
+async function panel(s, { x, y, w, h }, { title, style = "bar", n, frame = true, headH } = {}) {
+  if (style === "num") {
+    const hh = headH || 0.5, d = 0.38;
+    s.addShape(pres.shapes.OVAL, { x, y: y + (hh - d) / 2, w: d, h: d, fill: { color: P.main }, line: { type: "none" } });
+    T(s, String(n ?? ""), { x, y: y + (hh - d) / 2, w: d, h: d, fontSize: 13, bold: true, color: WHITE, align: "center" });
+    T(s, title, { x: x + d + 0.12, y, w: w - d - 0.12, h: hh, fontSize: 11, bold: true });
+    return { x: x + d + 0.12, y: y + hh + 0.02, w: w - d - 0.12, h: h - hh - 0.02, valign: "top" }; // body indented under the lead, read from the top
+  }
+  const hh = headH || 0.34;
+  if (style === "tint") { box(s, x, y, w, hh, { fill: P.tint, noLine: true }); T(s, title, { x: x + 0.12, y, w: w - 0.24, h: hh, fontSize: 11, bold: true, align: "center" }); }
+  else await header(s, { x, y, w, h: hh }, title, { align: "center", fontSize: 11 });
+  if (frame) box(s, x, y + hh, w, h - hh, { line: RULE, lw: 0.75 });
+  const p = frame ? 0.1 : 0;
+  return { x: x + p, y: y + hh + 0.06, w: w - 2 * p, h: h - hh - 0.06 - p };
+}
+
+// Profit and loss table from finModel: line items down, years across, a cumulative column and a share-of-revenue column.
+// lines: keys of the model (default the full ladder); unit: "Rp miliar"; hi: key of the row to stress (e.g. "ebitda").
+async function plTable(s, { x, y, w, h }, { model: m, lines, unit = "", lang = "id", hi = "ebitda", cumCol = true, pctCol = true, dec = 0 }) {
+  const L0 = FL[lang] || FL.id, keys = lines || ["revenue", "cogs", "gross", "grossPct", "opex", "ebitda", "ebitdaPct", "da", "ebit", "tax", "nopat"];
+  const SUB = ["gross", "ebitda", "ebit", "nopat", "fcf"], NEG = ["cogs", "opex", "da", "tax", "capex", "dwc"], PCT = ["grossPct", "ebitdaPct"];
+  const nc = m.n + (cumCol ? 1 : 0) + (pctCol ? 1 : 0), lw = Math.min(2.6, w * 0.27), cw = (w - lw) / nc, hh = 0.34, rh = (h - hh) / keys.length;
+  await grad(s, x, y, w, hh);
+  const heads = [L0.item + (unit ? ` (${unit})` : ""), ...m.years, ...(cumCol ? [L0.cumCol] : []), ...(pctCol ? [L0.pctCol] : [])];
+  heads.forEach((t, j) => T(s, t, { x: j ? x + lw + (j - 1) * cw : x + 0.1, y, w: j ? cw : lw - 0.1, h: hh, fontSize: 9.5, bold: true, color: WHITE, align: j ? "center" : "left" }));
+  const rev = sum(m.revenue);
+  keys.forEach((k, i) => {
+    const ry = y + hh + i * rh, sub = SUB.includes(k), isHi = k === hi, pct = PCT.includes(k), vals = m[k];
+    if (isHi) box(s, x, ry, w, rh, { fill: P.tint, line: P.main, lw: 1 }); else if (sub) box(s, x, ry, w, rh, { fill: "F3F3F3", noLine: true });
+    if (i && !isHi) hline(s, x, ry, w, { color: RULE });
+    T(s, L0[k] || k, { x: x + 0.1, y: ry, w: lw - 0.1, h: rh, fontSize: 9.5, bold: sub || isHi, italic: pct });
+    const sign = NEG.includes(k) ? -1 : 1, col = (v) => (!pct && v < 0 ? P.main : INK);
+    vals.forEach((v, j) => T(s, pct ? fmtN(v, { lang, pct: true }) : fmtN(sign * v, { lang, dec }), { x: x + lw + j * cw, y: ry, w: cw, h: rh, fontSize: 9.5, bold: sub || isHi, italic: pct, color: col(sign * v), align: "center" }));
+    let c = m.n;
+    if (cumCol) {
+      const tot = pct ? (k === "grossPct" ? sum(m.gross) / rev : sum(m.ebitda) / rev) : sign * sum(vals);
+      T(s, pct ? fmtN(tot, { lang, pct: true }) : fmtN(tot, { lang, dec }), { x: x + lw + c * cw, y: ry, w: cw, h: rh, fontSize: 9.5, bold: true, italic: pct, color: col(tot), align: "center" }); c++;
+    }
+    if (pctCol) T(s, pct ? "" : k === "revenue" ? "100%" : fmtN(sum(vals) / rev, { lang, pct: true }), { x: x + lw + c * cw, y: ry, w: cw, h: rh, fontSize: 9.5, italic: true, align: "center" });
+  });
+  if (cumCol) vline(s, x + lw + m.n * cw, y + hh, h - hh, { dash: "dash", color: MUTED });
+}
+
+// Cash flow columns around a zero line: series "cumD" (cumulative discounted, default), "cum", "fcf" (yearly incl. year 0) or "dcf".
+// Marks the break-even year with a dashed accent box and a label. unit: small note top-left ("Rp miliar").
+async function cashflowChart(s, { x, y, w, h }, { model: m, series = "cumD", unit = "", lang = "id", note, dec = 0 }) {
+  const v = m[series === "fcf" ? "cf" : series], labs = m.labels, n = v.length, id = lang === "id";
+  const mx = Math.max(0, ...v), mn = Math.min(0, ...v), span = mx - mn || 1, cumS = series.startsWith("cum");
+  const top = y + (cumS ? 0.9 : 0.55), lab = y + h - 0.28 - (note ? 0.3 : 0), bot = lab - (mn < 0 ? 0.28 : 0.04), zy = top + (bot - top) * mx / span;
+  if (unit) T(s, unit, { x, y, w: w * 0.5, h: 0.24, fontSize: 9, italic: true, color: MUTED, align: "left" });
+  const cw = w / n, bw = Math.min(0.7, cw * 0.56);
+  const bepT = series.startsWith("cum") ? v.findIndex((q, t) => t > 0 && q >= 0) : -1;
+  for (let t = 0; t < n; t++) {
+    const bh = Math.max(0.02, (bot - top) * Math.abs(v[t]) / span), bx = x + t * cw + (cw - bw) / 2, by = v[t] >= 0 ? zy - bh : zy;
+    if (v[t] >= 0) await grad(s, bx, by, bw, bh); else box(s, bx, by, bw, bh, { fill: P.tint, line: P.main, lw: 0.75 });
+    T(s, fmtN(v[t], { lang, dec }), { x: x + t * cw, y: v[t] >= 0 ? by - 0.24 : by + bh + 0.01, w: cw, h: 0.23, fontSize: 9, bold: true, color: v[t] < 0 ? P.main : INK, align: "center" });
+    T(s, labs[t], { x: x + t * cw, y: lab, w: cw, h: 0.24, fontSize: 9, bold: t === bepT, align: "center" });
+    if (t === bepT) {
+      const fy = Math.min(by, zy) - 0.3;
+      s.addShape(pres.shapes.RECTANGLE, { x: bx - 0.08, y: fy, w: bw + 0.16, h: Math.abs(zy - by) + bh * 0 + 0.36, fill: { type: "none" }, line: { color: P.main, width: 1.25, dashType: "dash" } });
+      const pbk = series === "cumD" ? m.dPayback : m.payback, bl = (id ? "Balik modal " : "Break-even ") + (pbk ? numFmt(pbk.years, { lang, decimals: 1 }) + " " + FL[lang].years : labs[t]);
+      const lx = Math.min(x + w - 2.0, Math.max(x, bx + bw / 2 - 1.0));
+      T(s, bl, { x: lx, y: Math.max(y + 0.26, fy - 0.28), w: 2.0, h: 0.26, fontSize: 9.5, bold: true, color: P.main, align: "center" });
+    }
+  }
+  hline(s, x, zy, w, { color: INK, w: 1 });
+  if (note) T(s, note, { x, y: y + h - 0.3, w, h: 0.3, fontSize: 9, italic: true });
+}
+
+// Feasibility tiles: each metric with its value, formula, the numbers put in and a pass/fail verdict.
+// items: any of "npv", "irr", "payback", "dpayback", "roi", "pi"; prefix/unit for money ("Rp ", " M").
+async function feasibility(s, { x, y, w, h }, { model: m, items = ["npv", "irr", "dpayback", "pi"], lang = "id", prefix = "", unit = "", cols: nc, dec = 0 }) {
+  const id = lang === "id", f = (v, d = dec) => fmtN(v, { lang, dec: d, prefix, suffix: unit, paren: false }), p = (v) => fmtN(v, { lang, pct: true }), yr = (v) => numFmt(v, { lang, decimals: 1 }) + " " + FL[lang].years;
+  const wc = p(m.wacc), c0 = f(m.capex0), pvIn = m.npv + m.capex0, capT = m.capex0 + sum(m.capex);
+  const D = {
+    npv: { head: id ? "Nilai sekarang bersih (NPV)" : "Net present value (NPV)", icon: "TbCoins", value: f(m.npv), ok: m.npv > 0,
+      formula: "NPV = Σ CFt ÷ (1 + r)^t - I0", put: `r = WACC ${wc}; I0 = ${c0}; ${m.n} ${FL[lang].years}${m.tv ? (id ? " + nilai akhir" : " + terminal value") : ""}`,
+      verdict: m.npv > 0 ? (id ? "Positif: proyek menambah nilai" : "Positive: the project adds value") : (id ? "Negatif: proyek menggerus nilai" : "Negative: the project destroys value") },
+    irr: { head: id ? "Tingkat pengembalian internal (IRR)" : "Internal rate of return (IRR)", icon: "TbPercentage", value: m.irr == null ? "-" : p(m.irr), ok: m.irr != null && m.irr > m.wacc,
+      formula: id ? "IRR = r saat Σ CFt ÷ (1 + r)^t - I0 = 0" : "IRR = the r where Σ CFt ÷ (1 + r)^t - I0 = 0", put: `IRR ${m.irr == null ? "-" : p(m.irr)} vs WACC ${wc}`,
+      verdict: m.irr != null && m.irr > m.wacc ? (id ? "Layak: di atas biaya modal" : "Feasible: above cost of capital") : (id ? "Tidak layak: di bawah biaya modal" : "Not feasible: below cost of capital") },
+    payback: { head: id ? "Periode balik modal" : "Payback period", icon: "TbClockDollar", value: m.payback ? yr(m.payback.years) : "-", ok: !!m.payback,
+      formula: id ? "Tahun sebelum positif + |kumulatif| ÷ arus kas tahun berikutnya" : "Year before positive + |cumulative| ÷ next year's cash flow",
+      put: m.payback ? `${m.payback.t - 1} + ${fmtN(-m.payback.before, { lang, dec: 1 })} ÷ ${fmtN(m.payback.next, { lang, dec: 1 })} = ${numFmt(m.payback.years, { lang, decimals: 1 })}` : "-",
+      verdict: m.payback ? (id ? `Modal kembali pada ${m.bep}` : `Capital back in ${m.bep}`) : (id ? "Modal belum kembali" : "Not paid back") },
+    dpayback: { head: id ? "Balik modal terdiskonto" : "Discounted payback", icon: "TbClockDollar", value: m.dPayback ? yr(m.dPayback.years) : "-", ok: !!m.dPayback,
+      formula: id ? "Tahun sebelum positif + |kumulatif terdiskonto| ÷ arus kas terdiskonto berikutnya" : "Year before positive + |cumulative discounted| ÷ next discounted flow",
+      put: m.dPayback ? `${m.dPayback.t - 1} + ${fmtN(-m.dPayback.before, { lang, dec: 1 })} ÷ ${fmtN(m.dPayback.next, { lang, dec: 1 })} = ${numFmt(m.dPayback.years, { lang, decimals: 1 })}` : "-",
+      verdict: m.dPayback ? (id ? `Modal kembali pada ${m.bepD}` : `Capital back in ${m.bepD}`) : (id ? "Belum kembali dalam periode proyeksi" : "Not paid back in the horizon") },
+    roi: { head: id ? "Imbal hasil investasi (ROI)" : "Return on investment (ROI)", icon: "TbChartArrowsVertical", value: m.roi == null ? "-" : p(m.roi), ok: (m.roi || 0) > 0,
+      formula: id ? "ROI = (Σ arus kas operasi - investasi) ÷ investasi" : "ROI = (Σ operating cash flow - investment) ÷ investment", put: `(${f(sum(m.fcf) + sum(m.capex))} - ${f(capT)}) ÷ ${f(capT)}`,
+      verdict: id ? `Tiap Rp1 kembali Rp${numFmt(1 + (m.roi || 0), { lang, decimals: 2 })} (tanpa diskonto)` : `Each 1 returns ${numFmt(1 + (m.roi || 0), { lang, decimals: 2 })} (undiscounted)` },
+    pi: { head: id ? "Indeks profitabilitas" : "Profitability index", icon: "TbScale", value: m.pi == null ? "-" : numFmt(m.pi, { lang, decimals: 2 }) + "x", ok: (m.pi || 0) > 1,
+      formula: id ? "PI = nilai sekarang arus kas masuk ÷ investasi" : "PI = present value of inflows ÷ investment", put: `${f(pvIn)} ÷ ${c0}`,
+      verdict: (m.pi || 0) > 1 ? (id ? "Di atas 1: layak" : "Above 1: feasible") : (id ? "Di bawah 1: tidak layak" : "Below 1: not feasible") },
+  };
+  const k = items.length, cN = nc || (k <= 3 ? k : Math.ceil(k / 2)), rN = Math.ceil(k / cN), g = 0.12, tw = (w - g * (cN - 1)) / cN, th = (h - g * (rN - 1)) / rN;
+  for (let i = 0; i < k; i++) {
+    const d = D[items[i]], tx = x + (i % cN) * (tw + g), ty = y + Math.floor(i / cN) * (th + g), hh = 0.3;
+    box(s, tx, ty, tw, th, { line: RULE, lw: 0.75 });
+    box(s, tx, ty, tw, hh, { fill: P.tint, noLine: true });
+    T(s, d.head, { x: tx + 0.08, y: ty, w: tw - 0.16, h: hh, fontSize: 9.5, bold: true, align: "center" });
+    const vh = Math.min(0.5, th * 0.26), ik = Math.min(0.36, vh);
+    await icon(s, d.icon, tx + 0.12, ty + hh + 0.05 + (vh - ik) / 2, ik, P.main);
+    T(s, d.value, { x: tx + 0.18 + ik, y: ty + hh + 0.05, w: tw - ik - 0.26, h: vh, fontSize: 18, bold: true, color: P.main, align: "left" });
+    const vb = Math.min(0.32, th * 0.2), fy = ty + hh + vh + 0.08, fh = ty + th - vb - fy - 0.04;
+    T(s, [{ text: d.formula, options: { fontSize: 9, bold: true, breakLine: true } }, { text: d.put, options: { fontSize: 9 } }], { x: tx + 0.1, y: fy, w: tw - 0.2, h: fh, align: "left" });
+    if (d.ok) await grad(s, tx, ty + th - vb, tw, vb); else box(s, tx, ty + th - vb, tw, vb, { fill: WHITE, line: INK, lw: 0.75 });
+    T(s, d.verdict, { x: tx + 0.06, y: ty + th - vb, w: tw - 0.12, h: vb, fontSize: 9, bold: true, color: d.ok ? WHITE : INK, align: "center" });
+  }
+}
+
+// Scenario comparison: runs the model per case, a bar for each case's net present value with its rate of return and payback,
+// then the probability-weighted expected value as a formula strip. cases: [{name, prob, change: {revenue: -0.2, ...}, note}]
+async function scenarios(s, { x, y, w, h }, { base, cases, lang = "id", prefix = "", unit = "", hi = 0, dec = 0 }) {
+  const id = lang === "id", ms = cases.map((c) => flex(base, c.change || {})), f = (v) => fmtN(v, { lang, dec, prefix, suffix: unit, paren: false });
+  const n = cases.length, g = 0.14, stripH = 0.42, cw = (w - g * (n - 1)) / n, ch = h - stripH - 0.1, mx = Math.max(...ms.map((m) => Math.abs(m.npv))) || 1;
+  for (let i = 0; i < n; i++) {
+    const c = cases[i], m = ms[i], cx = x + i * (cw + g), hh = 0.48, noteH = Math.min(0.75, ch * 0.3);
+    box(s, cx, y, cw, ch, i === hi ? { line: P.main, lw: 1.25 } : { line: RULE, lw: 0.75 });
+    if (i === hi) await grad(s, cx, y, cw, hh); else box(s, cx, y, cw, hh, { fill: P.tint, noLine: true });
+    T(s, [{ text: c.name, options: { bold: true, fontSize: 10.5, breakLine: true } }, { text: (id ? "Peluang " : "Probability ") + fmtN(c.prob, { lang, pct: true }), options: { fontSize: 9 } }], { x: cx + 0.1, y, w: cw - 0.2, h: hh, color: i === hi ? WHITE : INK, align: "center" });
+    const by = y + hh + 0.32, bh = ch - hh - 0.32 - noteH - 0.08, bw = Math.min(0.9, cw * 0.34), bx = cx + 0.2, zh = bh * Math.abs(m.npv) / mx;
+    hline(s, bx - 0.05, by + bh, bw + 0.1, { color: INK, w: 1 });
+    if (m.npv >= 0) await grad(s, bx, by + bh - zh, bw, Math.max(0.02, zh)); else box(s, bx, by + bh - zh, bw, Math.max(0.02, zh), { fill: P.tint, line: P.main, lw: 0.75 });
+    T(s, fmtN(m.npv, { lang, dec, paren: false }), { x: bx - 0.3, y: by + bh - zh - 0.26, w: bw + 0.6, h: 0.24, fontSize: 10, bold: true, color: P.main, align: "center" });
+    const sx = bx + bw + 0.2, sw = cx + cw - sx - 0.1, row = (t, v, j) => T(s, [{ text: t, options: { fontSize: 9, breakLine: true } }, { text: v, options: { fontSize: 12, bold: true, color: P.main } }], { x: sx, y: by + j * (bh / 3), w: sw, h: bh / 3, align: "left" });
+    row("NPV", f(m.npv), 0); row("IRR", m.irr == null ? "-" : fmtN(m.irr, { lang, pct: true }), 1); row(id ? "Balik modal" : "Payback", m.payback ? numFmt(m.payback.years, { lang, decimals: 1 }) + " " + FL[lang].years : "-", 2);
+    box(s, cx + 0.08, y + ch - noteH - 0.08, cw - 0.16, noteH, { fill: i === hi ? P.tint : "F3F3F3", noLine: true });
+    T(s, c.note || "", { x: cx + 0.16, y: y + ch - noteH - 0.08, w: cw - 0.32, h: noteH, fontSize: 9, align: "left" });
+  }
+  const ev = sum(ms.map((m, i) => m.npv * cases[i].prob));
+  await grad(s, x, y + h - stripH, w, stripH);
+  const expr = cases.map((c, i) => `${Math.round(c.prob * 100)}% x ${fmtN(ms[i].npv, { lang, dec })}`).join(" + ");
+  T(s, `${id ? "NPV harapan" : "Expected NPV"} = ${expr} = ${f(ev)}`, { x: x + 0.15, y: y + h - stripH, w: w - 0.3, h: stripH, fontSize: 11.5, bold: true, color: WHITE, align: "center" });
+  return { models: ms, expected: ev };
+}
+
+// Sensitivity tornado: flexes each driver by -pct and +pct, sorts by swing in net present value, base value as the centre line.
+// drivers: [{label, key}] with key one of revenue, price, volume, cogsPct, opex, capex0, wacc, taxRate.
+async function tornado(s, { x, y, w, h }, { base, drivers, pct = 0.2, lang = "id", prefix = "", unit = "", dec = 0, note }) {
+  const id = lang === "id", b = finModel(base).npv, f = (v) => fmtN(v, { lang, dec, prefix, suffix: unit, paren: false });
+  const rs = drivers.map((d) => ({ ...d, lo: flex(base, { [d.key]: -pct }).npv, hi: flex(base, { [d.key]: pct }).npv })).sort((p, q) => Math.abs(q.hi - q.lo) - Math.abs(p.hi - p.lo));
+  const lw = Math.min(2.2, w * 0.3), gx = x + lw, gw = w - lw - 0.05, legH = 0.34, noteH = note ? 0.3 : 0, rh = (h - legH - noteH) / rs.length;
+  const mn = Math.min(b, ...rs.map((r) => Math.min(r.lo, r.hi))), mx = Math.max(b, ...rs.map((r) => Math.max(r.lo, r.hi))), pad = (mx - mn) * 0.22 || 1;
+  const X = (v) => gx + gw * (v - (mn - pad)) / (mx - mn + 2 * pad);
+  box(s, x, y + 0.06, 0.22, 0.16, { fill: P.tint, line: P.main, lw: 0.75 }); T(s, `-${Math.round(pct * 100)}%`, { x: x + 0.27, y: y + 0.02, w: 0.5, h: 0.24, fontSize: 9 });
+  await grad(s, x + 0.8, y + 0.06, 0.22, 0.16); T(s, `+${Math.round(pct * 100)}%`, { x: x + 1.07, y: y + 0.02, w: 0.5, h: 0.24, fontSize: 9 });
+  T(s, (id ? "Basis NPV " : "Base NPV ") + f(b), { x: X(b) - 1.1, y: y + 0.02, w: 2.2, h: 0.24, fontSize: 9, bold: true, align: "center" });
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], ry = y + legH + i * rh, bh = Math.min(0.32, rh * 0.62), by = ry + (rh - bh) / 2;
+    T(s, r.label, { x, y: ry, w: lw - 0.1, h: rh, fontSize: 9.5, bold: i === 0 });
+    for (const [v, up] of [[r.lo, false], [r.hi, true]]) {
+      const a1 = Math.min(X(v), X(b)), a2 = Math.max(X(v), X(b));
+      if (up) await grad(s, a1, by, Math.max(0.02, a2 - a1), bh); else box(s, a1, by, Math.max(0.02, a2 - a1), bh, { fill: P.tint, line: P.main, lw: 0.75 });
+      const left = v < b; T(s, fmtN(v, { lang, dec, paren: false }), { x: left ? a1 - 0.75 : a2 + 0.04, y: by, w: 0.7, h: bh, fontSize: 9, align: left ? "right" : "left" });
+    }
+  }
+  vline(s, X(b), y + legH - 0.04, rs.length * rh + 0.04, { color: INK, w: 1 });
+  if (note) T(s, note, { x, y: y + h - noteH, w, h: noteH, fontSize: 9, italic: true });
+  return rs;
+}
+
+// Unit economics: per segment, contribution per customer per year, lifetime value, acquisition cost, their ratio and months to earn it back.
+// segments: [{name, aov (order value), freq (orders per year), margin (0-1), life (years), cac}] ; formulas printed in their own column.
+async function unitEconomics(s, { x, y, w, h }, { segments, lang = "id", prefix = "", hi = -1, bench = 3, dec = 0 }) {
+  const id = lang === "id", f = (v) => fmtN(v, { lang, dec, prefix, paren: false });
+  const segs = segments.map((g) => { const contrib = g.aov * g.freq * g.margin, ltv = contrib * g.life; return { ...g, contrib, ltv, ratio: ltv / g.cac, pb: g.cac / (contrib / 12) }; });
+  const R = [
+    [id ? "Nilai pesanan rata-rata" : "Average order value", "A", (g) => f(g.aov)],
+    [id ? "Pembelian per tahun" : "Orders per year", "B", (g) => numFmt(g.freq, { lang, decimals: 1 }) + "x"],
+    [id ? "Margin kontribusi" : "Contribution margin", "C", (g) => fmtN(g.margin, { lang, pct: true })],
+    [id ? "Kontribusi per tahun" : "Contribution per year", "D = A x B x C", (g) => f(g.contrib)],
+    [id ? "Umur pelanggan (tahun)" : "Customer life (years)", "E", (g) => numFmt(g.life, { lang, decimals: 1 })],
+    [id ? "Nilai seumur hidup (LTV)" : "Lifetime value (LTV)", "F = D x E", (g) => f(g.ltv), true],
+    [id ? "Biaya akuisisi (CAC)" : "Acquisition cost (CAC)", "G", (g) => f(g.cac)],
+    ["LTV ÷ CAC", "H = F ÷ G", (g) => numFmt(g.ratio, { lang, decimals: 1 }) + "x", true],
+    [id ? "Balik biaya akuisisi" : "CAC payback", "I = G ÷ (D ÷ 12)", (g) => numFmt(g.pb, { lang, decimals: 1 }) + " " + FL[lang].months],
+  ];
+  const lw = Math.min(2.3, w * 0.3), fw = Math.min(1.45, w * 0.18), cw = (w - lw - fw) / segs.length, hh = 0.34, rh = (h - hh - 0.32) / R.length;
+  await grad(s, x, y, w, hh);
+  T(s, id ? "Metrik" : "Metric", { x: x + 0.1, y, w: lw, h: hh, fontSize: 9.5, bold: true, color: WHITE });
+  T(s, id ? "Rumus" : "Formula", { x: x + lw, y, w: fw, h: hh, fontSize: 9.5, bold: true, color: WHITE, align: "center" });
+  segs.forEach((g, j) => T(s, g.name, { x: x + lw + fw + j * cw, y, w: cw, h: hh, fontSize: 9.5, bold: true, color: WHITE, align: "center" }));
+  if (hi >= 0) box(s, x + lw + fw + hi * cw, y + hh, cw, rh * R.length, { fill: P.tint, noLine: true });
+  R.forEach(([lab, fx, fn, strong], i) => {
+    const ry = y + hh + i * rh; if (i) hline(s, x, ry, w, { color: RULE });
+    T(s, lab, { x: x + 0.1, y: ry, w: lw - 0.1, h: rh, fontSize: 9.5, bold: !!strong });
+    T(s, fx, { x: x + lw, y: ry, w: fw, h: rh, fontSize: 9, italic: true, color: MUTED, align: "center" });
+    segs.forEach((g, j) => T(s, fn(g), { x: x + lw + fw + j * cw, y: ry, w: cw, h: rh, fontSize: 9.5, bold: !!strong, color: strong ? P.main : INK, align: "center" }));
+  });
+  const ok = segs.filter((g) => g.ratio >= bench).length;
+  T(s, id ? `Patokan sehat: LTV ÷ CAC ≥ ${bench}x. ${ok} dari ${segs.length} segmen lolos.` : `Healthy benchmark: LTV ÷ CAC ≥ ${bench}x. ${ok} of ${segs.length} segments pass.`, { x, y: y + h - 0.3, w, h: 0.3, fontSize: 9.5, bold: true, italic: true });
+  return segs;
+}
+
+// Break-even chart: revenue line against total cost (fixed + variable), the crossing marked, the formula with its numbers under it.
+// { fixed, price, varCost, maxUnits, unitName: "porsi", prefix: "Rp " }
+async function breakEven(s, { x, y, w, h }, { fixed, price, varCost, maxUnits, unitName = "unit", lang = "id", prefix = "" }) {
+  const id = lang === "id", bep = fixed / (price - varCost), M = maxUnits || Math.ceil(bep * 2), f = (v, d = 0) => numFmt(v, { lang, decimals: d });
+  const fh = 0.46, top = y + 0.1, bot = y + h - fh - 0.42, gx = x + 0.15, gw = w - 1.25, ymax = Math.max(price * M, fixed + varCost * M) * 1.05;
+  const X = (u) => gx + gw * u / M, Y = (v) => bot - (bot - top) * v / ymax;
+  hline(s, gx, bot, gw, { color: INK, w: 1 }); vline(s, gx, top, bot - top, { color: INK, w: 1 });
+  line2(s, X(0), Y(fixed), X(M), Y(fixed), { color: MUTED, w: 1, dash: "dash" });
+  line2(s, X(0), Y(fixed), X(M), Y(fixed + varCost * M), { color: INK, w: 1.75 });
+  line2(s, X(0), Y(0), X(M), Y(price * M), { color: P.main, w: 2.25 });
+  const bx = X(bep), byy = Y(price * bep), d = 0.16;
+  vline(s, bx, byy, bot - byy, { color: P.main, dash: "dash" });
+  s.addShape(pres.shapes.OVAL, { x: bx - d / 2, y: byy - d / 2, w: d, h: d, fill: { color: P.main }, line: { color: WHITE, width: 1 } });
+  T(s, `${id ? "Titik impas" : "Break-even"} ${f(Math.ceil(bep))} ${unitName}`, { x: bx + 0.14, y: byy + 0.1, w: 2.2, h: 0.28, fontSize: 9.5, bold: true, color: P.main, align: "left" });
+  const side = (t, v, o) => T(s, t, Object.assign({ x: X(M) + 0.06, y: v - 0.12, w: 1.0, h: 0.24, fontSize: 9, bold: true, align: "left" }, o));
+  side(id ? "Pendapatan" : "Revenue", Y(price * M), { color: P.main });
+  side(id ? "Total biaya" : "Total cost", Y(fixed + varCost * M), {});
+  side(id ? "Biaya tetap" : "Fixed cost", Y(fixed), { color: MUTED, bold: false });
+  [0, 0.5].forEach((q) => T(s, f(M * q), { x: X(M * q) - 0.5, y: bot + 0.03, w: 1.0, h: 0.22, fontSize: 9, align: "center" }));
+  T(s, `${f(M)} ${unitName}`, { x: X(M) - 0.6, y: bot + 0.03, w: 1.6, h: 0.22, fontSize: 9, align: "left" });
+  T(s, f(Math.ceil(bep)), { x: bx - 0.5, y: bot + 0.2, w: 1.0, h: 0.22, fontSize: 9, bold: true, color: P.main, align: "center" });
+  box(s, x, y + h - fh, w, fh, { fill: P.tint, noLine: true });
+  T(s, `${id ? "Titik impas" : "Break-even"} = ${id ? "biaya tetap ÷ (harga - biaya variabel)" : "fixed cost ÷ (price - variable cost)"} = ${prefix}${f(fixed)} ÷ (${prefix}${f(price)} - ${prefix}${f(varCost)}) = ${f(bep, 1)} ≈ ${f(Math.ceil(bep))} ${unitName}`,
+    { x: x + 0.12, y: y + h - fh, w: w - 0.24, h: fh, fontSize: 9.5, bold: true, align: "center" });
+  return { bep };
+}
+
+// Assumption list: icon, driver, value, and where the number comes from (source or basis). Put it beside every projection.
+// rows: [{icon, label, value, basis}]
+async function assumptions(s, { x, y, w, h }, { rows: rs, valueW = 1.1 }) {
+  const rh = h / rs.length;
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], ry = y + i * rh, k = Math.min(0.32, rh * 0.6);
+    if (i) hline(s, x, ry, w, { color: RULE });
+    if (r.icon) await icon(s, r.icon, x + 0.04, ry + (rh - k) / 2, k, P.main);
+    const tx = x + (r.icon ? k + 0.14 : 0.04);
+    T(s, [{ text: r.label, options: { bold: true, fontSize: 9.5, breakLine: !!r.basis } }].concat(r.basis ? [{ text: r.basis, options: { fontSize: 9, italic: true, color: MUTED } }] : []), { x: tx, y: ry, w: x + w - valueW - tx - 0.05, h: rh, align: "left" });
+    T(s, r.value, { x: x + w - valueW, y: ry, w: valueW, h: rh, fontSize: 11, bold: true, color: P.main, align: "right" });
+  }
+}
+
+// Bullet body for a panel: a small accent square as the mark, bold lead + text per bullet. items: [{lead, text}] or strings.
+function bullets(s, { x, y, w, h, valign: rv }, items, { pt = 9.5, valign = rv || "middle" } = {}) {
+  const runs = [];
+  items.forEach((it, i) => {
+    const o = typeof it === "string" ? { text: it } : it, last = i === items.length - 1;
+    runs.push({ text: "■  ", options: { color: P.main, fontSize: pt - 2 } });
+    if (o.lead) runs.push({ text: o.lead + (o.text ? ": " : ""), options: { bold: true, fontSize: pt } });
+    runs.push({ text: o.text || "", options: { fontSize: pt, breakLine: !last } });
+  });
+  T(s, runs, { x, y, w, h, align: "left", valign, paraSpaceAfter: 4 });
+}
+
+Object.assign(module.exports, { finModel, flex, fmtN, sixSigma, capability, normInv, panel, plTable, cashflowChart, feasibility, scenarios, tornado, unitEconomics, breakEven, assumptions, bullets });

@@ -60,6 +60,8 @@ Each line is a sequence of **slide roles**. A role is not a block. For example, 
 - A: The ask -> Value at stake -> Bridge (waterfall) -> Costs and timing -> Risks -> Decision needed
 - B: Options -> Scoring -> The pick -> Value and cost of the pick -> Risks -> Ask
 - C: Big number first -> What drives it -> Sensitivities -> Phased investment -> Ask
+- D (case competition): Executive summary (numbered panels + feasibility KPIs) -> Market size -> Problem and root cause -> Solution pillars -> Unit economics -> Profit and loss -> Cash flow and feasibility -> Scenarios and sensitivity -> Risks and mitigation -> Roadmap
+- Every variant: the financial slides come from one `cd.finModel` (variants.md group X), and the executive summary quotes the same NPV, IRR and payback.
 
 **SL04 Implementation plan**
 - A: Destination (target state) -> Waves -> Roadmap (gantt or milestones) -> Governance (org tree) -> Adoption -> Risks
@@ -128,6 +130,6 @@ Read the plan as a sequence and alternate these four things from slide to slide:
 | **Weight** | `text` (lists, tables, cards), `visual` (diagram, photo, framework), `data` (chart, heatmap) | never three in a row with the same weight; never two dense tables in a row |
 | **Direction** | `horizontal` (left to right flow, columns), `vertical` (stacks, trees, timelines down), `radial` (hub, cycle, venn), `grid` (tiles, matrices) | change direction from one slide to the next |
 | **Emphasis position** | where the gradient or hero sits: `left`, `right`, `top`, `bottom`, `centre`, `none` | not in the same place on two slides in a row |
-| **Density** | `light` (2-3 big items), `medium`, `dense` (5-7 items, tables) | a dense slide is followed by a lighter one |
+| **Density** | `light` (one hero item + a fact panel, 60-120 words), `medium` (3 panels, 120-170 words), `dense` (4-5 panels or a 6+ row table, 170-250 words) | most slides are `medium` or `dense`; `dense` may follow `dense` |
 
-Also put at least one "breathing" slide in every 4: a `statement`, `heroStat`, `venn`, `photoPanel` or `cycle` slide with fewer, bigger items. It is still a core slide with a conclusion title.
+Light slides are the exception: at most one in every five, never two in a row. A light slide (`statement`, `heroStat`, `venn`, `photoPanel`, `cycle`) is still a core slide with a conclusion title and a support panel of facts beside or under the hero item.
