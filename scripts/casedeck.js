@@ -1466,7 +1466,7 @@ async function scqa(s, { x, y, w, h }, { rows: rs, hi = -1, labelW = 1.7 }) {
 // image: path or "3d:<name>"; rows: [{label: "Behaviour", text}] (Behaviour, Pain, Goal, Needs is the usual set).
 async function persona(s, { x, y, w, h }, { image, name, tagline, rows: rs, imageW }) {
   const iw = imageW || Math.min(1.9, w * 0.3);
-  if (image) await picture(s, { x, y, w: iw, h }, await tight(res3d(image, 3)), { alt: "persona", valign: "bottom" });
+  if (image) await picture(s, { x, y, w: iw, h }, await tight(res3d(image, 3)), { alt: "persona", valign: "top" }); // character at the top, beside the name
   const tx = x + iw + 0.12, tw = w - iw - 0.12, nameH = 0.36, tagH = tagline ? 0.34 : 0, lw0 = Math.min(rs.some((r) => r.icon) ? 1.25 : 0.95, tw * 0.44);
   T(s, name, { x: tx, y, w: tw, h: nameH, fontSize: 14, bold: true });
   if (tagline) { await grad(s, tx, y + nameH, tw, tagH); T(s, tagline, { x: tx + 0.1, y: y + nameH, w: tw - 0.2, h: tagH, fontSize: 10.5, bold: true, italic: true, color: WHITE, align: "center" }); }
@@ -1950,6 +1950,18 @@ async function cashflowChart(s, { x, y, w, h }, { model: m, series = "cumD", uni
   if (note) T(s, note, { x, y: y + h - 0.3, w, h: 0.3, fontSize: 9, italic: true });
 }
 
+// Formula text with real subscripts and superscripts: "CF_t", "(1 + r)^t", "PV_{n+1}" -> runs for T().
+function mathRuns(str, base = {}) {
+  const out = [], re = /([_^])(\{[^}]*\}|[A-Za-z0-9]+)/g; let last = 0, m;
+  while ((m = re.exec(str))) {
+    if (m.index > last) out.push({ text: str.slice(last, m.index), options: { ...base } });
+    out.push({ text: m[2].replace(/^\{|\}$/g, ""), options: { ...base, [m[1] === "_" ? "subscript" : "superscript"]: true } });
+    last = re.lastIndex;
+  }
+  if (last < str.length) out.push({ text: str.slice(last), options: { ...base } });
+  return out;
+}
+
 // Feasibility tiles: each metric with its value, formula, the numbers put in and a pass/fail verdict.
 // items: any of "npv", "irr", "payback", "dpayback", "roi", "pi"; prefix/unit for money ("Rp ", " M").
 async function feasibility(s, { x, y, w, h }, { model: m, items = ["npv", "irr", "dpayback", "pi"], lang = "id", prefix = "", unit = "", cols: nc, dec = 0 }) {
@@ -1957,24 +1969,24 @@ async function feasibility(s, { x, y, w, h }, { model: m, items = ["npv", "irr",
   const wc = p(m.wacc), c0 = f(m.capex0), pvIn = m.npv + m.capex0, capT = m.capex0 + sum(m.capex);
   const D = {
     npv: { head: id ? "Nilai sekarang bersih (NPV)" : "Net present value (NPV)", icon: "TbCoins", value: f(m.npv), ok: m.npv > 0,
-      formula: "NPV = Σ CFt ÷ (1 + r)^t - I0", put: `r = WACC ${wc}; I0 = ${c0}; ${m.n} ${FL[lang].years}${m.tv ? (id ? " + nilai akhir" : " + terminal value") : ""}`,
+      formula: "NPV = Σ CF_t ÷ (1 + r)^t - I_0", put: `r = WACC ${wc}; I_0 = ${c0}; ${m.n} ${FL[lang].years}${m.tv ? (id ? " + nilai akhir" : " + terminal value") : ""}`,
       verdict: m.npv > 0 ? (id ? "Positif: proyek menambah nilai" : "Positive: the project adds value") : (id ? "Negatif: proyek menggerus nilai" : "Negative: the project destroys value") },
-    irr: { head: id ? "Tingkat pengembalian internal (IRR)" : "Internal rate of return (IRR)", icon: "TbPercentage", value: m.irr == null ? "-" : p(m.irr), ok: m.irr != null && m.irr > m.wacc,
-      formula: id ? "IRR = r saat Σ CFt ÷ (1 + r)^t - I0 = 0" : "IRR = the r where Σ CFt ÷ (1 + r)^t - I0 = 0", put: `IRR ${m.irr == null ? "-" : p(m.irr)} vs WACC ${wc}`,
+    irr: { head: id ? "Pengembalian internal (IRR)" : "Internal rate of return (IRR)", icon: "TbPercentage", value: m.irr == null ? "-" : p(m.irr), ok: m.irr != null && m.irr > m.wacc,
+      formula: "Σ CF_t ÷ (1 + IRR)^t - I_0 = 0", put: `IRR ${m.irr == null ? "-" : p(m.irr)} vs WACC ${wc}`,
       verdict: m.irr != null && m.irr > m.wacc ? (id ? "Layak: di atas biaya modal" : "Feasible: above cost of capital") : (id ? "Tidak layak: di bawah biaya modal" : "Not feasible: below cost of capital") },
     payback: { head: id ? "Periode balik modal" : "Payback period", icon: "TbClockDollar", value: m.payback ? yr(m.payback.years) : "-", ok: !!m.payback,
-      formula: id ? "Tahun sebelum positif + |kumulatif| ÷ arus kas tahun berikutnya" : "Year before positive + |cumulative| ÷ next year's cash flow",
+      formula: "PB = n + |Kum_n| ÷ CF_{n+1}",
       put: m.payback ? `${m.payback.t - 1} + ${fmtN(-m.payback.before, { lang, dec: 1 })} ÷ ${fmtN(m.payback.next, { lang, dec: 1 })} = ${numFmt(m.payback.years, { lang, decimals: 1 })}` : "-",
       verdict: m.payback ? (id ? `Modal kembali pada ${m.bep}` : `Capital back in ${m.bep}`) : (id ? "Modal belum kembali" : "Not paid back") },
     dpayback: { head: id ? "Balik modal terdiskonto" : "Discounted payback", icon: "TbClockDollar", value: m.dPayback ? yr(m.dPayback.years) : "-", ok: !!m.dPayback,
-      formula: id ? "Tahun sebelum positif + |kumulatif terdiskonto| ÷ arus kas terdiskonto berikutnya" : "Year before positive + |cumulative discounted| ÷ next discounted flow",
+      formula: "DPB = n + |KumPV_n| ÷ PV_{n+1}",
       put: m.dPayback ? `${m.dPayback.t - 1} + ${fmtN(-m.dPayback.before, { lang, dec: 1 })} ÷ ${fmtN(m.dPayback.next, { lang, dec: 1 })} = ${numFmt(m.dPayback.years, { lang, decimals: 1 })}` : "-",
       verdict: m.dPayback ? (id ? `Modal kembali pada ${m.bepD}` : `Capital back in ${m.bepD}`) : (id ? "Belum kembali dalam periode proyeksi" : "Not paid back in the horizon") },
     roi: { head: id ? "Imbal hasil investasi (ROI)" : "Return on investment (ROI)", icon: "TbChartArrowsVertical", value: m.roi == null ? "-" : p(m.roi), ok: (m.roi || 0) > 0,
-      formula: id ? "ROI = (Σ arus kas operasi - investasi) ÷ investasi" : "ROI = (Σ operating cash flow - investment) ÷ investment", put: `(${f(sum(m.fcf) + sum(m.capex))} - ${f(capT)}) ÷ ${f(capT)}`,
+      formula: "ROI = (Σ CF_op - I) ÷ I", put: `(${f(sum(m.fcf) + sum(m.capex))} - ${f(capT)}) ÷ ${f(capT)}`,
       verdict: id ? `Tiap Rp1 kembali Rp${numFmt(1 + (m.roi || 0), { lang, decimals: 2 })} (tanpa diskonto)` : `Each 1 returns ${numFmt(1 + (m.roi || 0), { lang, decimals: 2 })} (undiscounted)` },
     pi: { head: id ? "Indeks profitabilitas" : "Profitability index", icon: "TbScale", value: m.pi == null ? "-" : numFmt(m.pi, { lang, decimals: 2 }) + "x", ok: (m.pi || 0) > 1,
-      formula: id ? "PI = nilai sekarang arus kas masuk ÷ investasi" : "PI = present value of inflows ÷ investment", put: `${f(pvIn)} ÷ ${c0}`,
+      formula: "PI = PV arus masuk ÷ I_0", put: `${f(pvIn)} ÷ ${c0}`,
       verdict: (m.pi || 0) > 1 ? (id ? "Di atas 1: layak" : "Above 1: feasible") : (id ? "Di bawah 1: tidak layak" : "Below 1: not feasible") },
   };
   const k = items.length, cN = nc || (k <= 3 ? k : Math.ceil(k / 2)), rN = Math.ceil(k / cN), g = 0.12, tw = (w - g * (cN - 1)) / cN, th = (h - g * (rN - 1)) / rN;
@@ -1983,11 +1995,14 @@ async function feasibility(s, { x, y, w, h }, { model: m, items = ["npv", "irr",
     box(s, tx, ty, tw, th, { line: RULE, lw: 0.75 });
     box(s, tx, ty, tw, hh, { fill: P.tint, noLine: true });
     T(s, d.head, { x: tx + 0.08, y: ty, w: tw - 0.16, h: hh, fontSize: 9.5, bold: true, align: "center" });
-    const vh = Math.min(0.5, th * 0.26), ik = Math.min(0.36, vh);
+    const vh = Math.min(0.5, th * 0.22), ik = Math.min(0.36, vh);
     await icon(s, d.icon, tx + 0.12, ty + hh + 0.05 + (vh - ik) / 2, ik, P.main);
     T(s, d.value, { x: tx + 0.18 + ik, y: ty + hh + 0.05, w: tw - ik - 0.26, h: vh, fontSize: 18, bold: true, color: P.main, align: "left" });
-    const vb = Math.min(0.32, th * 0.2), fy = ty + hh + vh + 0.08, fh = ty + th - vb - fy - 0.04;
-    T(s, [{ text: d.formula, options: { fontSize: 9, bold: true, breakLine: true } }, { text: d.put, options: { fontSize: 9 } }], { x: tx + 0.1, y: fy, w: tw - 0.2, h: fh, align: "left" });
+    // formula in its own tint box, real sub- and superscripts, large enough to read; the numbers put in sit under it
+    const vb = Math.min(0.32, th * 0.2), fy = ty + hh + vh + 0.1, rest = ty + th - vb - fy - 0.06, fbh = Math.min(0.46, Math.max(0.34, rest * 0.55));
+    box(s, tx + 0.1, fy, tw - 0.2, fbh, { fill: P.tint, noLine: true });
+    T(s, mathRuns(d.formula, { fontSize: 11, bold: true, color: INK }), { x: tx + 0.12, y: fy, w: tw - 0.24, h: fbh, align: "center" });
+    T(s, mathRuns(d.put, { fontSize: 9 }), { x: tx + 0.1, y: fy + fbh + 0.02, w: tw - 0.2, h: rest - fbh - 0.02, fontSize: 9, align: "center" });
     if (d.ok) await grad(s, tx, ty + th - vb, tw, vb); else box(s, tx, ty + th - vb, tw, vb, { fill: WHITE, line: INK, lw: 0.75 });
     T(s, d.verdict, { x: tx + 0.06, y: ty + th - vb, w: tw - 0.12, h: vb, fontSize: 9, bold: true, color: d.ok ? WHITE : INK, align: "center" });
   }
@@ -2131,4 +2146,4 @@ function bullets(s, { x, y, w, h, valign: rv }, items, { pt = 9.5, valign = rv |
   T(s, runs, { x, y, w, h, align: "left", valign, paraSpaceAfter: 4 });
 }
 
-Object.assign(module.exports, { finModel, flex, fmtN, sixSigma, capability, normInv, panel, plTable, cashflowChart, feasibility, scenarios, tornado, unitEconomics, breakEven, assumptions, bullets });
+Object.assign(module.exports, { finModel, flex, fmtN, sixSigma, capability, normInv, mathRuns, panel, plTable, cashflowChart, feasibility, scenarios, tornado, unitEconomics, breakEven, assumptions, bullets });

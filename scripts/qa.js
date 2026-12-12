@@ -19,7 +19,7 @@ if (!file) { console.error("usage: node qa.js deck.pptx [--brands A,B] [--allow 
 const brands = opt("--brands").split(",").map((b) => b.trim()).filter(Boolean);
 const lightSet = new Set(opt("--light").split(",").map((x) => +x).filter(Boolean));
 // standard finance and quality metric names that case decks print as-is (always spelled out once in the formula or head)
-const METRICS = ["NPV", "IRR", "WACC", "EBITDA", "EBIT", "ROI", "PI", "LTV", "CAC", "DPMO", "CF"];
+const METRICS = ["PV","PB","DPB","NPV", "IRR", "WACC", "EBITDA", "EBIT", "ROI", "PI", "LTV", "CAC", "DPMO", "CF"];
 const allow = new Set(opt("--allow").split(",").map((b) => b.trim()).filter(Boolean).concat(METRICS));
 const EMU = 914400, SW = 13.333, SH = 7.5, CT = 1.58, CB = 6.5;
 const out = [], E = (n, m) => out.push(["ERROR", n, m]), W = (n, m) => out.push(["warn ", n, m]);
