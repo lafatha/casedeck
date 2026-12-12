@@ -1469,12 +1469,14 @@ async function persona(s, { x, y, w, h }, { image, name, tagline, rows: rs, imag
   // so no empty column is left under the picture. side: the old layout, picture in a left column beside everything.
   const stack = layout !== "side", nameH = 0.36, tagH = tagline ? 0.34 : 0;
   const bandH = stack ? Math.max(nameH + tagH + 0.1, Math.min(1.25, h * 0.27)) : h;
-  const iw = imageW || (stack ? Math.min(1.4, bandH * 1.1) : Math.min(1.9, w * 0.3));
+  // stack: the picture sits over the label column and the name starts on the value column's left edge (one grid line)
+  const lwS = Math.min(rs.some((r) => r.icon) ? 1.35 : 1.0, w * 0.36);
+  const iw = stack ? lwS : imageW || Math.min(1.9, w * 0.3);
   if (image) await picture(s, { x, y, w: iw, h: bandH }, await tight(res3d(image, 3)), { alt: "persona", valign: stack ? "middle" : "top" });
-  const tx = x + iw + 0.12, tw = w - iw - 0.12, ny = stack ? y + (bandH - nameH - tagH) / 2 : y;
+  const tx = x + iw + (stack ? 0.06 : 0.12), tw = x + w - tx, ny = stack ? y + (bandH - nameH - tagH) / 2 : y;
   T(s, name, { x: tx, y: ny, w: tw, h: nameH, fontSize: 14, bold: true });
   if (tagline) { await grad(s, tx, ny + nameH, tw, tagH); T(s, tagline, { x: tx + 0.1, y: ny + nameH, w: tw - 0.2, h: tagH, fontSize: 10.5, bold: true, italic: true, color: WHITE, align: "center" }); }
-  const rx = stack ? x : tx, rw = stack ? w : tw, lw = Math.min(rs.some((r) => r.icon) ? 1.35 : 1.0, rw * 0.36);
+  const rx = stack ? x : tx, rw = stack ? w : tw, lw = stack ? lwS : Math.min(rs.some((r) => r.icon) ? 1.35 : 1.0, rw * 0.36);
   const top = stack ? y + bandH + 0.1 : ny + nameH + tagH + 0.08, g = 0.06, rh = (y + h - top - g * (rs.length - 1)) / rs.length;
   for (let i = 0; i < rs.length; i++) {
     const ry = top + i * (rh + g);
