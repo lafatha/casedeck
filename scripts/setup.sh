@@ -13,3 +13,6 @@ else
   echo "deps installed"
 fi
 echo "NODE_PATH=$DEPS/node_modules"
+A3D="${CASEDECK_ASSETS3D:-$HOME/.cache/casedeck/assets3d}"
+if [ -d "$A3D/256" ]; then echo "3d assets: $(ls "$A3D/256" | wc -l | tr -d ' ') rendered in $A3D" >&2
+else echo "3d assets: none yet; render with scripts/gen_assets3d.py --budget <neurons> (see references/assets.md section 6)" >&2; fi

@@ -1,0 +1,1920 @@
+{
+ "about": "Generated 3D asset library for casedeck. scripts/gen_assets3d.py renders each item with Cloudflare Workers AI (FLUX.2 klein 4B, 512x512) into ~/.cache/casedeck/assets3d/{512,256,128}/<name>.png with the white background removed. Use them through cd.asset3d('<name>'). Subjects are generic: no brands, no real people.",
+ "model": "@cf/black-forest-labs/flux-2-klein-4b",
+ "size": 512,
+ "styles": {
+  "icon": "3D clay render icon, cute rounded glossy plastic style, soft studio lighting, centered single object, isolated on pure white background, no shadow under the object, no text, no letters",
+  "person": "Cute 3D cartoon character, full body, Pixar style 3D render, friendly expression, standing, centered, isolated on pure white background, no shadow on the floor, no text",
+  "iso": "Isometric 3D miniature diorama, vibrant saturated colors, glossy toy-like clay style, soft studio lighting, centered, floating on a pure white background, no shadow, no text"
+ },
+ "items": [
+  [
+   "lightbulb",
+   "icon",
+   "Bright yellow glowing light bulb",
+   "idea insight innovation"
+  ],
+  [
+   "target",
+   "icon",
+   "Red and white archery target with a dart in the bullseye",
+   "goal objective focus"
+  ],
+  [
+   "trophy",
+   "icon",
+   "Shiny gold trophy cup",
+   "award winner achievement"
+  ],
+  [
+   "medal",
+   "icon",
+   "Gold medal with a red ribbon",
+   "award rank first"
+  ],
+  [
+   "rocket",
+   "icon",
+   "White and red cartoon rocket launching upward with a small flame",
+   "launch growth startup"
+  ],
+  [
+   "coins",
+   "icon",
+   "Small stack of gold coins",
+   "money cost revenue"
+  ],
+  [
+   "money-bag",
+   "icon",
+   "Brown money sack with a gold coin symbol",
+   "funding budget savings"
+  ],
+  [
+   "banknotes",
+   "icon",
+   "Bundle of green banknotes with a paper band",
+   "cash money payment"
+  ],
+  [
+   "wallet",
+   "icon",
+   "Brown leather wallet with a green banknote sticking out",
+   "wallet spending finance"
+  ],
+  [
+   "piggy-bank",
+   "icon",
+   "Pink piggy bank with a gold coin above the slot",
+   "savings deposit"
+  ],
+  [
+   "credit-card",
+   "icon",
+   "Blue credit card with a gold chip",
+   "payment card banking"
+  ],
+  [
+   "calculator",
+   "icon",
+   "Grey calculator with colorful buttons",
+   "calculation finance accounting"
+  ],
+  [
+   "chart-up",
+   "icon",
+   "Blue bar chart with a green arrow rising upward",
+   "growth increase trend"
+  ],
+  [
+   "chart-down",
+   "icon",
+   "Bar chart with a red arrow going down",
+   "decline decrease loss"
+  ],
+  [
+   "pie-chart",
+   "icon",
+   "Pie chart with blue, orange and green slices, one slice pulled out",
+   "share market split"
+  ],
+  [
+   "line-chart",
+   "icon",
+   "Board with a rising blue line graph and dots",
+   "trend analytics"
+  ],
+  [
+   "dashboard",
+   "icon",
+   "Small monitor showing colorful charts and a gauge",
+   "dashboard monitoring analytics"
+  ],
+  [
+   "gauge",
+   "icon",
+   "Speedometer gauge with green, yellow and red zones and a needle",
+   "performance speed level"
+  ],
+  [
+   "magnifier",
+   "icon",
+   "Magnifying glass with a blue handle",
+   "search analysis research"
+  ],
+  [
+   "magnifier-chart",
+   "icon",
+   "Magnifying glass over a small bar chart",
+   "data analysis insight"
+  ],
+  [
+   "clipboard-check",
+   "icon",
+   "Clipboard with a checklist and green check marks",
+   "checklist audit task"
+  ],
+  [
+   "document",
+   "icon",
+   "White paper document with grey text lines and a folded corner",
+   "report document file"
+  ],
+  [
+   "contract",
+   "icon",
+   "Paper contract with a signature line and a blue pen",
+   "agreement contract legal"
+  ],
+  [
+   "folder",
+   "icon",
+   "Yellow file folder with papers inside",
+   "files records archive"
+  ],
+  [
+   "calendar",
+   "icon",
+   "Desk calendar with red top binding and a marked date",
+   "schedule timeline date"
+  ],
+  [
+   "clock",
+   "icon",
+   "Round blue alarm clock",
+   "time waiting duration"
+  ],
+  [
+   "hourglass",
+   "icon",
+   "Hourglass with orange sand",
+   "time deadline delay"
+  ],
+  [
+   "stopwatch",
+   "icon",
+   "Silver stopwatch",
+   "speed lead time cycle"
+  ],
+  [
+   "megaphone",
+   "icon",
+   "Red and white megaphone",
+   "marketing campaign announcement"
+  ],
+  [
+   "handshake",
+   "icon",
+   "Two hands shaking",
+   "partnership deal collaboration"
+  ],
+  [
+   "puzzle",
+   "icon",
+   "Two interlocking puzzle pieces, blue and orange",
+   "integration fit solution"
+  ],
+  [
+   "gear",
+   "icon",
+   "Two interlocking grey and blue gears",
+   "process operations settings"
+  ],
+  [
+   "wrench",
+   "icon",
+   "Blue wrench and screwdriver crossed",
+   "maintenance repair tools"
+  ],
+  [
+   "shield-check",
+   "icon",
+   "Green shield with a white check mark",
+   "security quality protection"
+  ],
+  [
+   "lock",
+   "icon",
+   "Gold padlock, closed",
+   "security privacy locked"
+  ],
+  [
+   "key",
+   "icon",
+   "Golden key",
+   "key access solution"
+  ],
+  [
+   "scales",
+   "icon",
+   "Golden balance scale",
+   "law fairness compliance tradeoff"
+  ],
+  [
+   "gavel",
+   "icon",
+   "Wooden judge gavel",
+   "regulation law policy"
+  ],
+  [
+   "bank",
+   "icon",
+   "Classical bank building with columns",
+   "bank finance institution"
+  ],
+  [
+   "building",
+   "icon",
+   "Modern blue glass office tower",
+   "company corporate office"
+  ],
+  [
+   "store",
+   "icon",
+   "Small shop with a striped orange awning",
+   "retail store shop"
+  ],
+  [
+   "shopping-cart",
+   "icon",
+   "Red shopping cart with small boxes",
+   "ecommerce purchase retail"
+  ],
+  [
+   "shopping-bag",
+   "icon",
+   "Orange shopping bag with handles",
+   "shopping consumer retail"
+  ],
+  [
+   "gift",
+   "icon",
+   "Gift box with a red ribbon",
+   "reward promotion bonus"
+  ],
+  [
+   "voucher",
+   "icon",
+   "Discount voucher ticket with a percent sign",
+   "discount promo coupon"
+  ],
+  [
+   "tag-price",
+   "icon",
+   "Price tag with a string",
+   "price pricing"
+  ],
+  [
+   "percent",
+   "icon",
+   "Big 3D percent sign in orange",
+   "rate percentage discount"
+  ],
+  [
+   "globe",
+   "icon",
+   "Blue and green globe",
+   "global international market"
+  ],
+  [
+   "map-pin",
+   "icon",
+   "Red map location pin",
+   "location place geography"
+  ],
+  [
+   "map",
+   "icon",
+   "Folded paper map with a red pin",
+   "map region route"
+  ],
+  [
+   "compass",
+   "icon",
+   "Brass compass",
+   "direction strategy navigation"
+  ],
+  [
+   "flag",
+   "icon",
+   "Red flag on a pole",
+   "milestone goal finish"
+  ],
+  [
+   "mountain-flag",
+   "icon",
+   "Small mountain with a flag on the peak",
+   "challenge achievement vision"
+  ],
+  [
+   "stairs-up",
+   "icon",
+   "Blue stairs going up with an arrow",
+   "progress steps maturity"
+  ],
+  [
+   "arrow-up",
+   "icon",
+   "Green upward arrow",
+   "increase up improve"
+  ],
+  [
+   "arrow-down",
+   "icon",
+   "Red downward arrow",
+   "decrease down reduce"
+  ],
+  [
+   "arrows-cycle",
+   "icon",
+   "Two curved arrows forming a circle, blue and green",
+   "cycle loop recycle continuous"
+  ],
+  [
+   "chess-knight",
+   "icon",
+   "Black chess knight piece",
+   "strategy competition move"
+  ],
+  [
+   "crown",
+   "icon",
+   "Golden crown",
+   "leader premium top"
+  ],
+  [
+   "star",
+   "icon",
+   "Shiny gold star",
+   "rating quality favorite"
+  ],
+  [
+   "heart",
+   "icon",
+   "Glossy red heart",
+   "loyalty care love"
+  ],
+  [
+   "thumbs-up",
+   "icon",
+   "Yellow hand giving a thumbs up",
+   "approval like positive"
+  ],
+  [
+   "thumbs-down",
+   "icon",
+   "Yellow hand giving a thumbs down",
+   "dislike negative complaint"
+  ],
+  [
+   "speech-bubbles",
+   "icon",
+   "Two speech bubbles, blue and white",
+   "feedback chat communication"
+  ],
+  [
+   "question-bubble",
+   "icon",
+   "Speech bubble with a question mark",
+   "question issue faq"
+  ],
+  [
+   "brain",
+   "icon",
+   "Pink brain",
+   "thinking intelligence knowledge"
+  ],
+  [
+   "graduation-cap",
+   "icon",
+   "Black graduation cap with a gold tassel",
+   "education training literacy"
+  ],
+  [
+   "books",
+   "icon",
+   "Stack of three colorful books",
+   "learning knowledge study"
+  ],
+  [
+   "presentation",
+   "icon",
+   "Presentation board on a stand showing a chart",
+   "presentation pitch meeting"
+  ],
+  [
+   "team",
+   "icon",
+   "Three small cartoon people figures standing together, blue orange green",
+   "team people group"
+  ],
+  [
+   "user-profile",
+   "icon",
+   "Round avatar badge with a person silhouette",
+   "user profile customer"
+  ],
+  [
+   "id-card",
+   "icon",
+   "Identity card with a photo silhouette",
+   "identity verification account"
+  ],
+  [
+   "envelope",
+   "icon",
+   "White envelope with a red notification dot",
+   "email message notification"
+  ],
+  [
+   "bell",
+   "icon",
+   "Golden notification bell",
+   "alert reminder notification"
+  ],
+  [
+   "warning",
+   "icon",
+   "Yellow warning triangle with an exclamation mark",
+   "risk warning caution"
+  ],
+  [
+   "siren",
+   "icon",
+   "Red emergency siren light",
+   "urgent alarm crisis"
+  ],
+  [
+   "fire",
+   "icon",
+   "Orange flame",
+   "hot trending burning issue"
+  ],
+  [
+   "bomb",
+   "icon",
+   "Black cartoon bomb with a lit fuse",
+   "risk threat danger"
+  ],
+  [
+   "umbrella",
+   "icon",
+   "Blue umbrella",
+   "insurance protection coverage"
+  ],
+  [
+   "first-aid",
+   "icon",
+   "White first aid kit with a red cross",
+   "health medical care"
+  ],
+  [
+   "stethoscope",
+   "icon",
+   "Stethoscope",
+   "health doctor hospital"
+  ],
+  [
+   "pill",
+   "icon",
+   "Red and white medicine capsule",
+   "medicine pharmacy"
+  ],
+  [
+   "leaf",
+   "icon",
+   "Green leaf",
+   "sustainability eco green"
+  ],
+  [
+   "recycle",
+   "icon",
+   "Green recycling arrows symbol",
+   "recycle circular waste"
+  ],
+  [
+   "solar-panel",
+   "icon",
+   "Blue solar panel on a small stand with a sun",
+   "solar energy renewable"
+  ],
+  [
+   "wind-turbine",
+   "icon",
+   "White wind turbine",
+   "wind energy renewable"
+  ],
+  [
+   "battery",
+   "icon",
+   "Green battery fully charged",
+   "battery energy storage"
+  ],
+  [
+   "lightning",
+   "icon",
+   "Yellow lightning bolt",
+   "power electricity fast"
+  ],
+  [
+   "water-drop",
+   "icon",
+   "Blue water drop",
+   "water utility resource"
+  ],
+  [
+   "co2-cloud",
+   "icon",
+   "Grey cloud of smoke",
+   "emission carbon pollution"
+  ],
+  [
+   "coffee",
+   "icon",
+   "Coffee cup with steam",
+   "coffee cafe beverage"
+  ],
+  [
+   "food-bowl",
+   "icon",
+   "Bowl of rice with chicken",
+   "food restaurant meal"
+  ],
+  [
+   "chef-hat",
+   "icon",
+   "White chef hat",
+   "kitchen cooking restaurant"
+  ],
+  [
+   "shirt",
+   "icon",
+   "Folded blue t-shirt",
+   "fashion apparel clothing"
+  ],
+  [
+   "washing-machine",
+   "icon",
+   "White washing machine",
+   "laundry service"
+  ],
+  [
+   "printer",
+   "icon",
+   "Office printer printing a page",
+   "printing service"
+  ],
+  [
+   "house",
+   "icon",
+   "Small house with a red roof",
+   "home household residential"
+  ],
+  [
+   "family",
+   "icon",
+   "Small cartoon family of four figures",
+   "family household"
+  ],
+  [
+   "factory",
+   "icon",
+   "Factory with chimneys",
+   "manufacturing plant industry"
+  ],
+  [
+   "truck",
+   "icon",
+   "Blue delivery truck",
+   "delivery logistics transport"
+  ],
+  [
+   "motorbike-courier",
+   "icon",
+   "Delivery scooter with a box on the back",
+   "courier last mile delivery"
+  ],
+  [
+   "airplane",
+   "icon",
+   "White airplane",
+   "air freight travel"
+  ],
+  [
+   "ship",
+   "icon",
+   "Cargo ship with containers",
+   "shipping sea freight export"
+  ],
+  [
+   "container",
+   "icon",
+   "Orange shipping container",
+   "container freight import"
+  ],
+  [
+   "box",
+   "icon",
+   "Closed cardboard box with tape",
+   "package parcel product"
+  ],
+  [
+   "boxes",
+   "icon",
+   "Stack of cardboard boxes",
+   "inventory stock goods"
+  ],
+  [
+   "pallet",
+   "icon",
+   "Wooden pallet with boxes",
+   "pallet warehouse stock"
+  ],
+  [
+   "forklift",
+   "icon",
+   "Orange forklift",
+   "forklift warehouse handling"
+  ],
+  [
+   "conveyor",
+   "icon",
+   "Short conveyor belt carrying boxes",
+   "conveyor production flow"
+  ],
+  [
+   "barcode-scanner",
+   "icon",
+   "Handheld barcode scanner",
+   "scan inventory tracking"
+  ],
+  [
+   "qr-code",
+   "icon",
+   "QR code tile",
+   "qr code scan payment"
+  ],
+  [
+   "checklist-board",
+   "icon",
+   "Whiteboard with a checklist",
+   "plan tasks standard"
+  ],
+  [
+   "ruler-pencil",
+   "icon",
+   "Ruler and pencil crossed",
+   "design measure specification"
+  ],
+  [
+   "microscope",
+   "icon",
+   "Microscope",
+   "research inspection lab"
+  ],
+  [
+   "flask",
+   "icon",
+   "Lab flask with green liquid",
+   "experiment research test"
+  ],
+  [
+   "robot-arm",
+   "icon",
+   "Orange industrial robot arm",
+   "automation robotics"
+  ],
+  [
+   "robot",
+   "icon",
+   "Friendly white robot",
+   "ai automation assistant"
+  ],
+  [
+   "ai-chip",
+   "icon",
+   "Blue computer chip glowing",
+   "ai chip technology"
+  ],
+  [
+   "cloud",
+   "icon",
+   "White cloud with a blue upload arrow",
+   "cloud storage hosting"
+  ],
+  [
+   "server",
+   "icon",
+   "Server rack with blue lights",
+   "server infrastructure data center"
+  ],
+  [
+   "database",
+   "icon",
+   "Blue database cylinder stack",
+   "database data storage"
+  ],
+  [
+   "laptop",
+   "icon",
+   "Silver laptop with a blue screen",
+   "computer work digital"
+  ],
+  [
+   "smartphone",
+   "icon",
+   "Black smartphone with a colorful app screen",
+   "mobile app phone"
+  ],
+  [
+   "app-window",
+   "icon",
+   "App window with colorful interface blocks",
+   "software interface platform"
+  ],
+  [
+   "code",
+   "icon",
+   "Code brackets symbol on a screen",
+   "code developer software"
+  ],
+  [
+   "wifi",
+   "icon",
+   "Wifi signal symbol",
+   "internet connectivity network"
+  ],
+  [
+   "satellite",
+   "icon",
+   "Satellite",
+   "telecom satellite signal"
+  ],
+  [
+   "cell-tower",
+   "icon",
+   "Telecommunication cell tower with signal waves",
+   "telecom network tower"
+  ],
+  [
+   "network-nodes",
+   "icon",
+   "Connected network of glowing nodes",
+   "network ecosystem connection"
+  ],
+  [
+   "link-chain",
+   "icon",
+   "Two chain links",
+   "link integration connection"
+  ],
+  [
+   "fingerprint",
+   "icon",
+   "Blue fingerprint",
+   "biometric identity security"
+  ],
+  [
+   "eye",
+   "icon",
+   "Cartoon eye",
+   "visibility awareness view"
+  ],
+  [
+   "filter-funnel",
+   "icon",
+   "Blue funnel",
+   "filter funnel conversion"
+  ],
+  [
+   "magnet",
+   "icon",
+   "Red and silver horseshoe magnet",
+   "attraction acquisition retention"
+  ],
+  [
+   "hook",
+   "icon",
+   "Fishing hook with a coin",
+   "acquisition hook lead"
+  ],
+  [
+   "ladder",
+   "icon",
+   "Wooden ladder",
+   "career ladder climb"
+  ],
+  [
+   "bridge",
+   "icon",
+   "Small bridge",
+   "gap bridge connect"
+  ],
+  [
+   "road-sign",
+   "icon",
+   "Road signpost with two arrows",
+   "decision options direction"
+  ],
+  [
+   "traffic-light",
+   "icon",
+   "Traffic light",
+   "status rag go stop"
+  ],
+  [
+   "dice",
+   "icon",
+   "Two dice",
+   "uncertainty chance scenario"
+  ],
+  [
+   "crystal-ball",
+   "icon",
+   "Purple crystal ball",
+   "forecast prediction future"
+  ],
+  [
+   "telescope",
+   "icon",
+   "Telescope",
+   "vision future outlook"
+  ],
+  [
+   "binoculars",
+   "icon",
+   "Binoculars",
+   "scouting monitoring observation"
+  ],
+  [
+   "anchor",
+   "icon",
+   "Anchor",
+   "stability foundation"
+  ],
+  [
+   "seed-plant",
+   "icon",
+   "Small green sprout growing from soil",
+   "growth startup early stage"
+  ],
+  [
+   "tree",
+   "icon",
+   "Round green tree",
+   "growth mature sustainability"
+  ],
+  [
+   "building-blocks",
+   "icon",
+   "Colorful stacked toy blocks",
+   "build foundation modules"
+  ],
+  [
+   "layers",
+   "icon",
+   "Three stacked layers, blue orange green",
+   "layers stack architecture"
+  ],
+  [
+   "pillars",
+   "icon",
+   "Three classical pillars under a roof",
+   "pillars framework strategy"
+  ],
+  [
+   "check",
+   "icon",
+   "Green round badge with a white check mark",
+   "yes done approved"
+  ],
+  [
+   "cross",
+   "icon",
+   "Red round badge with a white X mark",
+   "no failed rejected"
+  ],
+  [
+   "exclamation",
+   "icon",
+   "Orange round badge with a white exclamation mark",
+   "attention issue alert"
+  ],
+  [
+   "question",
+   "icon",
+   "Blue round badge with a white question mark",
+   "unknown question"
+  ],
+  [
+   "plus",
+   "icon",
+   "Green round badge with a white plus sign",
+   "add positive gain"
+  ],
+  [
+   "minus",
+   "icon",
+   "Red round badge with a white minus sign",
+   "remove negative loss"
+  ],
+  [
+   "pushpin",
+   "icon",
+   "Red pushpin",
+   "pin note key point"
+  ],
+  [
+   "bookmark",
+   "icon",
+   "Red bookmark ribbon",
+   "highlight save"
+  ],
+  [
+   "sparkles",
+   "icon",
+   "Yellow sparkles",
+   "new feature highlight magic"
+  ],
+  [
+   "hundred",
+   "icon",
+   "Red number 100 with two underlines",
+   "perfect score"
+  ],
+  [
+   "sad-face",
+   "icon",
+   "Round blue sad face",
+   "pain point frustration"
+  ],
+  [
+   "happy-face",
+   "icon",
+   "Round yellow smiling face",
+   "satisfaction happy"
+  ],
+  [
+   "angry-face",
+   "icon",
+   "Round red angry face",
+   "complaint anger"
+  ],
+  [
+   "neutral-face",
+   "icon",
+   "Round yellow neutral face",
+   "neutral indifferent"
+  ],
+  [
+   "person-office-woman",
+   "person",
+   "Young Indonesian woman office worker in a white blouse and dark trousers holding a laptop",
+   "persona employee professional"
+  ],
+  [
+   "person-office-man",
+   "person",
+   "Young Indonesian man office worker in a light blue shirt and tie holding a tablet",
+   "persona employee professional"
+  ],
+  [
+   "person-mother-hijab",
+   "person",
+   "Indonesian woman about 45 years old in a beige hijab and cream sweater holding a smartphone",
+   "persona mother parent customer"
+  ],
+  [
+   "person-father",
+   "person",
+   "Indonesian man about 45 years old in a batik shirt holding a phone",
+   "persona father parent customer"
+  ],
+  [
+   "person-student-boy",
+   "person",
+   "Indonesian teenage boy in a white school shirt and navy trousers holding a phone",
+   "persona student teen"
+  ],
+  [
+   "person-student-girl",
+   "person",
+   "Indonesian teenage girl in a white school shirt, grey skirt and white hijab holding books",
+   "persona student teen"
+  ],
+  [
+   "person-college-student",
+   "person",
+   "Young Indonesian university student with a backpack and a laptop",
+   "persona college student gen z"
+  ],
+  [
+   "person-genz-creator",
+   "person",
+   "Young Indonesian content creator with a ring light phone holder, trendy streetwear",
+   "persona gen z creator"
+  ],
+  [
+   "person-shop-owner",
+   "person",
+   "Friendly Indonesian woman wearing a green apron and a hijab, holding a tablet computer, standing in front of nothing",
+   "persona small business owner merchant"
+  ],
+  [
+   "person-street-vendor",
+   "person",
+   "Indonesian street food vendor in an apron with a cart",
+   "persona micro business vendor"
+  ],
+  [
+   "person-farmer",
+   "person",
+   "Indonesian farmer in a straw hat holding a basket of vegetables",
+   "persona farmer rural"
+  ],
+  [
+   "person-courier",
+   "person",
+   "Delivery courier in a green jacket and helmet holding a parcel",
+   "persona courier driver"
+  ],
+  [
+   "person-driver",
+   "person",
+   "Ride hailing motorbike driver in a jacket and helmet giving a thumbs up",
+   "persona driver gig worker"
+  ],
+  [
+   "person-warehouse-worker",
+   "person",
+   "Warehouse worker in a yellow safety vest and hard hat holding a clipboard",
+   "persona warehouse operator"
+  ],
+  [
+   "person-factory-engineer",
+   "person",
+   "Factory engineer in blue coveralls and a white hard hat holding a wrench",
+   "persona engineer technician"
+  ],
+  [
+   "person-doctor",
+   "person",
+   "Doctor in a white coat with a stethoscope",
+   "persona doctor health"
+  ],
+  [
+   "person-nurse",
+   "person",
+   "Nurse in light blue scrubs holding a clipboard",
+   "persona nurse health"
+  ],
+  [
+   "person-teacher",
+   "person",
+   "Teacher holding a book and pointing",
+   "persona teacher education"
+  ],
+  [
+   "person-chef",
+   "person",
+   "Chef in a white uniform and chef hat holding a pan",
+   "persona chef restaurant"
+  ],
+  [
+   "person-barista",
+   "person",
+   "Barista in a brown apron holding a coffee cup",
+   "persona barista cafe"
+  ],
+  [
+   "person-cashier",
+   "person",
+   "Cashier in a store uniform standing behind a small counter with a register",
+   "persona cashier retail staff"
+  ],
+  [
+   "person-customer-service",
+   "person",
+   "Customer service agent wearing a headset and smiling",
+   "persona support call center"
+  ],
+  [
+   "person-manager-woman",
+   "person",
+   "Confident Indonesian businesswoman in a navy blazer and hijab with arms crossed",
+   "persona manager executive leader"
+  ],
+  [
+   "person-manager-man",
+   "person",
+   "Confident Indonesian businessman in a dark suit with arms crossed",
+   "persona manager executive leader"
+  ],
+  [
+   "person-elderly",
+   "person",
+   "Elderly Indonesian grandfather with glasses and a cane, smiling",
+   "persona elderly senior"
+  ],
+  [
+   "person-investor",
+   "person",
+   "Investor in a suit holding a briefcase and a gold coin",
+   "persona investor finance"
+  ],
+  [
+   "person-analyst",
+   "person",
+   "Data analyst with glasses pointing at a floating chart",
+   "persona analyst data"
+  ],
+  [
+   "person-thinking",
+   "person",
+   "Young person in casual clothes with hand on chin thinking, with a question mark above",
+   "persona confused thinking problem"
+  ],
+  [
+   "person-presenting",
+   "person",
+   "Young professional presenting next to a small chart board",
+   "persona presenter explain"
+  ],
+  [
+   "person-celebrating",
+   "person",
+   "Young professional jumping with joy, arms raised",
+   "persona success happy"
+  ],
+  [
+   "iso-warehouse",
+   "iso",
+   "Warehouse with an open loading dock, blue walls, stacked boxes on pallets and a small orange forklift",
+   "warehouse logistics storage"
+  ],
+  [
+   "iso-factory",
+   "iso",
+   "Factory building with chimneys, a conveyor and small trucks",
+   "factory manufacturing plant"
+  ],
+  [
+   "iso-office",
+   "iso",
+   "Modern office building with glass windows and small trees",
+   "office headquarters company"
+  ],
+  [
+   "iso-bank-branch",
+   "iso",
+   "Bank branch building with columns and an ATM",
+   "bank branch finance"
+  ],
+  [
+   "iso-store",
+   "iso",
+   "Small convenience store with an awning and shelves visible inside",
+   "retail convenience store"
+  ],
+  [
+   "iso-minimart",
+   "iso",
+   "Minimarket interior with shelves of products and a cashier counter",
+   "minimarket retail shelves"
+  ],
+  [
+   "iso-warung",
+   "iso",
+   "Small Indonesian street food stall with a cart and an umbrella",
+   "micro business stall warung"
+  ],
+  [
+   "iso-cafe",
+   "iso",
+   "Cozy cafe with tables, chairs and a coffee counter",
+   "cafe coffee shop"
+  ],
+  [
+   "iso-restaurant-kitchen",
+   "iso",
+   "Restaurant kitchen with a stove, chef counter and pans",
+   "kitchen restaurant operations"
+  ],
+  [
+   "iso-laundry",
+   "iso",
+   "Laundry shop with washing machines in a row",
+   "laundry service"
+  ],
+  [
+   "iso-print-shop",
+   "iso",
+   "Digital printing shop with large printers and paper rolls",
+   "printing shop"
+  ],
+  [
+   "iso-house-solar",
+   "iso",
+   "Suburban house with solar panels on the roof",
+   "solar rooftop residential energy"
+  ],
+  [
+   "iso-power-plant",
+   "iso",
+   "Power plant with cooling towers and transmission lines",
+   "power plant energy utility"
+  ],
+  [
+   "iso-wind-farm",
+   "iso",
+   "Wind farm with three turbines on green hills",
+   "wind energy renewable"
+  ],
+  [
+   "iso-hospital",
+   "iso",
+   "Hospital building with a red cross sign and an ambulance",
+   "hospital health care"
+  ],
+  [
+   "iso-school",
+   "iso",
+   "School building with a flag pole and a playground",
+   "school education campus"
+  ],
+  [
+   "iso-campus",
+   "iso",
+   "University campus with a main hall and students walking",
+   "university campus students"
+  ],
+  [
+   "iso-dormitory",
+   "iso",
+   "Student dormitory building with a small shop on the ground floor",
+   "dormitory student housing"
+  ],
+  [
+   "iso-port",
+   "iso",
+   "Seaport with a cargo ship, cranes and stacked containers",
+   "port shipping export"
+  ],
+  [
+   "iso-distribution-center",
+   "iso",
+   "Distribution center with trucks at loading bays",
+   "distribution center hub"
+  ],
+  [
+   "iso-delivery-route",
+   "iso",
+   "Small city block with a delivery truck driving on a road and map pins",
+   "delivery route last mile"
+  ],
+  [
+   "iso-city",
+   "iso",
+   "Small modern city with skyscrapers and roads",
+   "city urban market"
+  ],
+  [
+   "iso-village",
+   "iso",
+   "Small Indonesian village with houses and rice fields",
+   "rural village market"
+  ],
+  [
+   "iso-farm",
+   "iso",
+   "Farm with a barn, crops and a tractor",
+   "farm agriculture"
+  ],
+  [
+   "iso-waste-facility",
+   "iso",
+   "Waste processing facility with sorting bins, a conveyor and a truck",
+   "waste management recycling facility"
+  ],
+  [
+   "iso-data-center",
+   "iso",
+   "Data center room with server racks and cables",
+   "data center cloud infrastructure"
+  ],
+  [
+   "iso-control-room",
+   "iso",
+   "Control room with screens showing charts and an operator desk",
+   "monitoring control room"
+  ],
+  [
+   "iso-assembly-line",
+   "iso",
+   "Assembly line with robot arms and products on a conveyor",
+   "production line automation"
+  ],
+  [
+   "iso-shelving",
+   "iso",
+   "Warehouse aisle with tall racks of boxes and labeled shelves",
+   "racks storage picking"
+  ],
+  [
+   "iso-mall",
+   "iso",
+   "Shopping mall building with shoppers and storefronts",
+   "mall retail shopping"
+  ],
+  [
+   "iso-coworking",
+   "iso",
+   "Open office with desks, laptops and people working",
+   "workspace team office"
+  ],
+  [
+   "iso-meeting-room",
+   "iso",
+   "Meeting room with a table, chairs and a presentation screen",
+   "meeting governance"
+  ],
+  [
+   "iso-phone-app",
+   "iso",
+   "Large smartphone lying at an angle showing a colorful app with charts and buttons",
+   "mobile app digital platform"
+  ],
+  [
+   "iso-ecommerce",
+   "iso",
+   "Smartphone with a shop storefront popping out, shopping bags and boxes around",
+   "ecommerce online shop"
+  ],
+  [
+   "iso-payment",
+   "iso",
+   "Smartphone with a payment screen, a credit card and coins around it",
+   "digital payment fintech"
+  ],
+  [
+   "iso-community",
+   "iso",
+   "Group of small people standing around a round table with speech bubbles",
+   "community collaboration"
+  ],
+  [
+   "iso-event-booth",
+   "iso",
+   "Exhibition booth with banners, a table and visitors",
+   "event exhibition fair"
+  ],
+  [
+   "iso-training-class",
+   "iso",
+   "Classroom with a trainer, a screen and small desks",
+   "training workshop"
+  ],
+  [
+   "iso-logistics-hub",
+   "iso",
+   "Logistics hub with a truck, an airplane and a ship around a central warehouse",
+   "logistics network multimodal"
+  ],
+  [
+   "iso-supply-chain",
+   "iso",
+   "Supply chain from a factory to a warehouse to a store connected by roads with trucks",
+   "supply chain flow end to end"
+  ],
+  [
+   "fb-people",
+   "icon",
+   "Two small cartoon workers in uniforms standing together",
+   "fishbone man people staff"
+  ],
+  [
+   "fb-machine",
+   "icon",
+   "Grey industrial machine with buttons and a small screen",
+   "fishbone machine equipment"
+  ],
+  [
+   "fb-method",
+   "icon",
+   "Flowchart diagram on a clipboard",
+   "fishbone method procedure sop"
+  ],
+  [
+   "fb-material",
+   "icon",
+   "Stack of raw materials: wooden planks, metal bars and a sack",
+   "fishbone material input"
+  ],
+  [
+   "fb-measurement",
+   "icon",
+   "Measuring tape and a ruler",
+   "fishbone measurement metric"
+  ],
+  [
+   "fb-environment",
+   "icon",
+   "Small factory building with a tree and a cloud",
+   "fishbone environment surroundings"
+  ],
+  [
+   "phase-define",
+   "icon",
+   "Clipboard with a target symbol",
+   "define phase scope charter"
+  ],
+  [
+   "phase-measure",
+   "icon",
+   "Ruler with a small bar chart",
+   "measure phase data"
+  ],
+  [
+   "phase-analyze",
+   "icon",
+   "Magnifying glass over a fishbone diagram",
+   "analyze phase root cause"
+  ],
+  [
+   "phase-improve",
+   "icon",
+   "Wrench with a green upward arrow",
+   "improve phase solution"
+  ],
+  [
+   "phase-control",
+   "icon",
+   "Control panel with a dial and a green check",
+   "control phase monitor sustain"
+  ],
+  [
+   "porter-buyers",
+   "icon",
+   "Group of three shoppers with shopping bags",
+   "porter buyer power customers"
+  ],
+  [
+   "porter-suppliers",
+   "icon",
+   "Supplier truck with boxes",
+   "porter supplier power"
+  ],
+  [
+   "porter-entrants",
+   "icon",
+   "Door opening with a small figure walking in",
+   "porter new entrants threat"
+  ],
+  [
+   "porter-substitutes",
+   "icon",
+   "Two different products with swap arrows between them",
+   "porter substitutes threat"
+  ],
+  [
+   "porter-rivalry",
+   "icon",
+   "Two boxing gloves facing each other, red and blue",
+   "porter rivalry competition"
+  ],
+  [
+   "swot-strength",
+   "icon",
+   "Flexed arm muscle",
+   "swot strength"
+  ],
+  [
+   "swot-weakness",
+   "icon",
+   "Broken chain link",
+   "swot weakness"
+  ],
+  [
+   "swot-opportunity",
+   "icon",
+   "Open door with light shining through",
+   "swot opportunity"
+  ],
+  [
+   "swot-threat",
+   "icon",
+   "Storm cloud with a lightning bolt",
+   "swot threat"
+  ],
+  [
+   "queue",
+   "icon",
+   "Line of three small cartoon people waiting in a queue",
+   "queue waiting line service"
+  ],
+  [
+   "defect-box",
+   "icon",
+   "Damaged cardboard box with a crack and a red X tag",
+   "defect damage quality issue"
+  ],
+  [
+   "quality-badge",
+   "icon",
+   "Gold quality badge ribbon with a check",
+   "quality certified standard"
+  ],
+  [
+   "kpi-board",
+   "icon",
+   "Scoreboard showing green and red numbers",
+   "kpi scorecard metrics"
+  ],
+  [
+   "roadmap",
+   "icon",
+   "Winding road with three flags along it",
+   "roadmap timeline phases"
+  ],
+  [
+   "milestone",
+   "icon",
+   "Stone milestone marker with a flag",
+   "milestone checkpoint"
+  ],
+  [
+   "budget-chart",
+   "icon",
+   "Money coins next to a pie chart",
+   "budget allocation spend"
+  ],
+  [
+   "roi",
+   "icon",
+   "Gold coin with a green upward arrow circling it",
+   "return on investment profit"
+  ],
+  [
+   "invoice",
+   "icon",
+   "Paper invoice with a dollar sign stamp",
+   "invoice billing payment"
+  ],
+  [
+   "receipt",
+   "icon",
+   "Long paper receipt",
+   "receipt transaction record"
+  ],
+  [
+   "loan",
+   "icon",
+   "Hand holding a gold coin with a house above",
+   "loan credit financing"
+  ],
+  [
+   "insurance-shield",
+   "icon",
+   "Blue shield with a heart and a small umbrella",
+   "insurance protection"
+  ],
+  [
+   "sharia",
+   "icon",
+   "Green crescent moon with a small star above a gold coin",
+   "islamic finance sharia"
+  ],
+  [
+   "mosque",
+   "icon",
+   "Small mosque with a green dome",
+   "mosque community religion"
+  ],
+  [
+   "rice-sack",
+   "icon",
+   "Sack of rice",
+   "staple food commodity"
+  ],
+  [
+   "water-gallon",
+   "icon",
+   "Blue water gallon bottle",
+   "water gallon product"
+  ],
+  [
+   "soap",
+   "icon",
+   "Bar of soap with bubbles",
+   "soap personal care product"
+  ],
+  [
+   "shampoo",
+   "icon",
+   "Pink shampoo bottle",
+   "shampoo hair care product"
+  ],
+  [
+   "snack",
+   "icon",
+   "Bag of chips",
+   "snack food product"
+  ],
+  [
+   "cat",
+   "icon",
+   "Cute orange cat sitting",
+   "cat pet cafe"
+  ],
+  [
+   "solar-house-icon",
+   "icon",
+   "Small house with solar panels on the roof",
+   "rooftop solar home"
+  ],
+  [
+   "ev-motorbike",
+   "icon",
+   "Electric scooter with a lightning sign",
+   "electric vehicle motorbike"
+  ],
+  [
+   "charging-station",
+   "icon",
+   "Electric vehicle charging station",
+   "charging ev station"
+  ],
+  [
+   "trash-bins",
+   "icon",
+   "Three recycling bins, blue yellow red",
+   "waste sorting bins"
+  ],
+  [
+   "incinerator",
+   "icon",
+   "Small incinerator furnace with flames",
+   "incineration waste treatment"
+  ],
+  [
+   "carbon-credit",
+   "icon",
+   "Green leaf with a coin",
+   "carbon credit offset"
+  ],
+  [
+   "tiktok-style-phone",
+   "icon",
+   "Smartphone showing a short vertical video with a heart icon",
+   "social media short video"
+  ],
+  [
+   "influencer",
+   "icon",
+   "Ring light with a smartphone on a tripod",
+   "influencer content creator"
+  ],
+  [
+   "live-stream",
+   "icon",
+   "Smartphone with a red live badge and hearts floating",
+   "live streaming commerce"
+  ],
+  [
+   "chat-app",
+   "icon",
+   "Smartphone with green chat bubbles",
+   "messaging chat app"
+  ],
+  [
+   "notification-phone",
+   "icon",
+   "Smartphone with a red notification badge and a bell",
+   "push notification reminder"
+  ],
+  [
+   "gamification",
+   "icon",
+   "Game controller with stars and a trophy",
+   "gamification rewards"
+  ],
+  [
+   "streak-flame",
+   "icon",
+   "Orange flame with a number badge",
+   "streak habit engagement"
+  ],
+  [
+   "mascot",
+   "icon",
+   "Cute round blue fluffy monster mascot smiling",
+   "mascot character brand"
+  ],
+  [
+   "ai-assistant",
+   "icon",
+   "Friendly chat robot head in a speech bubble",
+   "ai assistant chatbot"
+  ],
+  [
+   "family-app",
+   "icon",
+   "Smartphone with a family of four on the screen",
+   "family app household finance"
+  ],
+  [
+   "savings-goal",
+   "icon",
+   "Glass jar filled with gold coins and a small flag",
+   "savings goal pocket"
+  ],
+  [
+   "investment",
+   "icon",
+   "Plant growing from a pile of coins",
+   "investment growth"
+  ],
+  [
+   "stock-chart",
+   "icon",
+   "Candlestick chart green and red",
+   "stock market investing"
+  ],
+  [
+   "atm",
+   "icon",
+   "ATM machine",
+   "atm banking cash"
+  ],
+  [
+   "edc",
+   "icon",
+   "Card payment terminal",
+   "payment terminal merchant"
+  ],
+  [
+   "pos-tablet",
+   "icon",
+   "Point of sale tablet on a stand",
+   "pos cashier system"
+  ],
+  [
+   "warehouse-shelf",
+   "icon",
+   "Metal warehouse shelf with boxes",
+   "shelf rack storage"
+  ],
+  [
+   "picking-cart",
+   "icon",
+   "Warehouse picking cart with boxes",
+   "order picking"
+  ],
+  [
+   "route-map",
+   "icon",
+   "Map with a dotted route line between two pins",
+   "route optimization distance"
+  ],
+  [
+   "center-gravity",
+   "icon",
+   "Map with several pins pointing to one central star",
+   "center of gravity location"
+  ],
+  [
+   "abc-boxes",
+   "icon",
+   "Three boxes of different sizes, large medium small",
+   "abc classification inventory"
+  ],
+  [
+   "person-group-students",
+   "person",
+   "Three Indonesian university students together, one in a hijab, holding laptops",
+   "persona students team"
+  ],
+  [
+   "person-young-mother",
+   "person",
+   "Young Indonesian mother in a pink hijab carrying a baby and a shopping bag",
+   "persona young mother"
+  ],
+  [
+   "person-office-genz",
+   "person",
+   "Gen Z Indonesian office worker with headphones around the neck holding an iced coffee",
+   "persona gen z worker"
+  ],
+  [
+   "person-kid",
+   "person",
+   "Indonesian boy about 12 years old in a school uniform holding a tablet",
+   "persona child kid"
+  ],
+  [
+   "person-store-manager",
+   "person",
+   "Indonesian minimarket manager in a polo shirt with a name tag and a clipboard",
+   "persona store manager"
+  ],
+  [
+   "person-laundry-staff",
+   "person",
+   "Laundry staff in a blue apron carrying a basket of folded clothes",
+   "persona laundry staff"
+  ],
+  [
+   "person-cafe-owner",
+   "person",
+   "Cafe owner in a black apron with a coffee cup, standing proudly",
+   "persona cafe owner"
+  ],
+  [
+   "person-picker",
+   "person",
+   "Warehouse picker in a safety vest pushing a small cart with boxes",
+   "persona warehouse picker"
+  ],
+  [
+   "person-truck-driver",
+   "person",
+   "Truck driver in a cap and work shirt holding keys",
+   "persona truck driver logistics"
+  ],
+  [
+   "person-energy-engineer",
+   "person",
+   "Engineer in a hard hat and vest holding a small solar panel",
+   "persona energy engineer"
+  ],
+  [
+   "person-auditor",
+   "person",
+   "Auditor in glasses holding a clipboard and a magnifying glass",
+   "persona auditor quality"
+  ],
+  [
+   "person-frustrated",
+   "person",
+   "Young customer looking frustrated at a smartphone, with a small storm cloud above",
+   "persona pain point frustrated"
+  ],
+  [
+   "person-happy-phone",
+   "person",
+   "Young customer smiling happily at a smartphone with sparkles",
+   "persona satisfied customer"
+  ],
+  [
+   "iso-solar-rooftop-city",
+   "iso",
+   "City houses with solar panels on every roof",
+   "solar adoption residential"
+  ],
+  [
+   "iso-queue-counter",
+   "iso",
+   "Service counter with a queue of small people waiting",
+   "queue service counter"
+  ],
+  [
+   "iso-cat-cafe",
+   "iso",
+   "Cozy cafe with cats sitting on chairs and shelves",
+   "cat cafe"
+  ],
+  [
+   "iso-sorting-line",
+   "iso",
+   "Package sorting line with conveyors and boxes",
+   "sorting hub parcel"
+  ],
+  [
+   "iso-bank-app-ecosystem",
+   "iso",
+   "Smartphone in the center connected by lines to a house, a shop, a school and a bank",
+   "ecosystem platform connected"
+  ]
+ ]
+}

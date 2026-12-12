@@ -1,6 +1,6 @@
-# casedeck variant catalog: 220 slide recipes
+# casedeck variant catalog: 250 slide recipes
 
-A recipe is a starting point, not a template. Pick one per slide (V001-V220), then **pull it** to fit the content: stretch the weights inside their range, flip sides, change the item count, swap a heading style. Two slides in one deck never use the same recipe, and two neighbouring slides never use the same grid family.
+A recipe is a starting point, not a template. Pick one per slide (V001-V250), then **pull it** to fit the content: stretch the weights inside their range, flip sides, change the item count, swap a heading style. Two slides in one deck never use the same recipe, and two neighbouring slides never use the same grid family.
 
 ## How to read a recipe
 
@@ -371,6 +371,43 @@ Each recipe also names the item **pattern** (references/content.md) it suits, so
 | V218 | `cols 1:1` | `photoPanel` stack | `prosCons` | annotation + action | picture side |
 | V219 | `rows 1:1` | `driverTree` | `milestones` (when each driver moves) | number-led + title-line | milestones 4-6 |
 | V220 | `cols 1.2:1:1` | `textColumns` 1 col + `heatmap` + `questionGrid` 1 col | none | paragraph + label-value + question | cell order |
+
+## W. Case and process structures with pictures (V221-V250)
+
+Structures that winning case-competition and operations-improvement decks repeat: a situation-to-impact summary, personas with a character, yes/no resource grids, fishbone plus Pareto, control charts with formula cards, journeys with an emotion line, risk maps, letter frameworks, market sizing, current-versus-future flows and picture cards. Almost every recipe here carries a 3D asset (`icon: "3d:<name>"`, list in `references/assets3d.json`) or a scene, and a dense slide ends with a `takeaway` strip.
+
+| ID | Grid | Main | Support | Pattern | Pull |
+|---|---|---|---|---|---|
+| V221 | full | `scqa` 5 rows (situation, complication items, question hi, answer, impact kpis) | none | micro + number-led | which row is hi; 3-4 complication items |
+| V222 | `rest / foot 0.8` | `scqa` 4 rows (no impact) | `takeaway` | micro + action | answer row hi instead of question |
+| V223 | `rest / foot 0.8` | `persona` x2 side by side | `takeaway` | label-value | 3-5 rows; tagline on/off |
+| V224 | `cols 1:1.3` | `persona` x1 | `checkMatrix` (needs vs offer) | label-value + micro | picture left or right |
+| V225 | `cols 1.6:1` | `persona` x1 large | `journey` compact (2 rows) | label-value + annotation | stages 4-5 |
+| V226 | full | `checkMatrix` with `resultHead` (resource test) | none | micro | rows 4-6; icon per row |
+| V227 | `rest / foot 0.8` | `checkMatrix` (us vs competitors, columns = players) | `takeaway` | micro | text cells for prices |
+| V228 | `cols 1.75:1` | `fishbone` 4-6 bones with 3D bone icons | `pareto` | micro | bones 4 or 6 |
+| V229 | `rest / foot 0.8` | `fishbone` full width | `takeaway` (main root cause) | micro | causes 2-3 per bone |
+| V230 | `cols 1:1` | `pareto` | `statusTable` (root cause -> fix) | number-led + action | cut 70 or 80 |
+| V231 | `cols 2:1` | `controlChart` | `formulaCard` (defects per million, capability) | number-led | out-of-limit points |
+| V232 | `cols 1:1:1` | `formulaCard` x3 (defect rate, capability, sigma level) | none | number-led | which card in the accent |
+| V233 | `rows 1:1` | `controlChart` | `kpiStrip` plain (mean, spread, limits) | number-led | limits labelled |
+| V234 | full | `journey` 5-6 stages, 2 rows (activity, pain) | none | annotation | feel values; 3D faces |
+| V235 | `rest / foot 0.8` | `journey` 4 stages | `takeaway` | annotation + action | rows 1-3 |
+| V236 | full | `riskMatrix` 3x3 with list | none | label-value + action | risks 4-6 |
+| V237 | `rows 1.6:1` | `riskMatrix` | `gantt` compact (mitigation timing) | action | n 3 or 4 |
+| V238 | `cols 1.35:1` | `marketSize` (total, serviceable, obtainable) | `acronym` rows | number-led + title-line | levels 3 |
+| V239 | `cols 1:1.3` | `marketSize` | `persona` (who is in the obtainable share) | number-led + label-value | |
+| V240 | full | `acronym` cols (coined strategy name, letter per pillar) | none | title-line | letters 3-6; hi pillar |
+| V241 | `cols 1:1.6` | `acronym` rows | `imageCards` (one card per pillar) | title-line | |
+| V242 | `rows 2.6:1` | `currentFuture` with row icons | `takeaway` | micro | steps 4-6 vs 2-3 |
+| V243 | `cols 1.4:1` | `currentFuture` | `iconGrid` (user impact, business value) | micro + title-line | |
+| V244 | `rows 3.2:1` | `imageCards` 3-5 (isometric scenes) | `takeaway` | number-led + micro | value tags on/off; hi card |
+| V245 | `rows 1:1` | `imageCards` 4 (3D objects) | `processH` chevron (how they connect) | micro | band grad |
+| V246 | `cols 1:1.4` | `picture` isometric scene (`cd.asset3d`) | `argumentList` | annotation + action | scene left or right |
+| V247 | `band 1.2 / rest` | `kpiStrip` with 3D icons | `scqa` 3 rows | number-led | |
+| V248 | `cols 1:1` | `fourBox` with 3D swot icons | `takeaway` under the right column | label-value | |
+| V249 | `rest / foot 0.8` | `hubSpoke` with 3D icons (five forces) | `takeaway` | label-value | spokes 5 |
+| V250 | `cols 1.2:1` | `logicTree` (question -> issues -> root causes) | `imageCards` 2 (solutions) | question + micro | |
 
 ## Planning a deck with the catalog
 

@@ -4,7 +4,7 @@ Canvas 13.333 × 7.5 in. Content area **x 0.55 -> 12.78 (w 12.23), y 1.58 -> 6.5
 The source line (bottom-left, the ONLY thing there) and the page number (bottom-right) sit at y 6.8. Both are drawn by `deck.slide()`.
 Blocks do not shrink text, so cut words until the render fits.
 
-**Recipes:** `references/variants.md` holds 220 ready-to-pull slide recipes (V001-V220) built from the blocks and dials below. Plan with recipe IDs, then use this file for the details.
+**Recipes:** `references/variants.md` holds 250 ready-to-pull slide recipes (V001-V250) built from the blocks and dials below. Plan with recipe IDs, then use this file for the details.
 
 **How to use this file:** start from what the content *is* (section 1). Pick blocks for that, cut the slide with the grid helpers (section 2), then turn the dials (section 4) so no two slides look alike. The gallery (section 6) is a parts bin to take pieces from. It is never a menu of finished slides.
 
@@ -51,6 +51,18 @@ Blocks do not shrink text, so cut words until the render fits.
 | What people said | `quoteWall` (1-3 columns) |
 | Caveats, open questions | `noteTiles`, `callout` outline, `noteBox` |
 | Summary / takeaways | `butterfly`, `table`, `verdictStrip` (top **or** bottom) |
+| The so-what under a dense slide | `takeaway` (dashed accent strip, 3D icon on the left) |
+| Situation, complication, question, answer, impact | `scqa` |
+| Who the customer is | `persona` (3D character + behaviour, pain, goal, needs) |
+| Resources or players tested yes/no | `checkMatrix` (with `resultHead` for the consequence) |
+| Root causes of one problem | `fishbone` (3D bone icons), then `pareto` for which causes matter |
+| Is the process stable, how many defects | `controlChart`, `formulaCard` (defects per million, capability, sigma) |
+| What a customer goes through | `journey` (emotion line with 3D faces) |
+| Risks with likelihood and impact | `riskMatrix` |
+| A coined strategy name, letter per pillar | `acronym` |
+| How big the market is | `marketSize` |
+| Today's flow versus the redesign | `currentFuture` |
+| Services, features or pillars that people should see | `imageCards` (3D objects or isometric scenes) |
 
 ## 2. Grid helpers: cut and pull the slide
 

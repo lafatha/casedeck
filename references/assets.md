@@ -52,6 +52,17 @@ Products, places, dishes, equipment: Wikimedia Commons first, then free-licence 
 Name only where the file actually came from, after the document source:
 `Source: <document>, chapter 4. Logos: Wikimedia Commons, Coupa press kit. Screenshot: Wikimedia Commons.`
 
-## 6. When nothing is found
+## 6. 3D asset library (icons, characters, isometric scenes)
+
+The look that strong case decks share: glossy 3D clay icons, cartoon characters for personas and isometric scenes for places and processes. casedeck has its own library of these, **generated for casedeck** (no brands, no real people), listed in `references/assets3d.json` (name, style, subject, tags).
+
+- **Use:** `icon: "3d:lightbulb"` anywhere an icon goes (rings, rows, cards, takeaway, fishbone bones); `cd.asset3d("iso-warehouse", 512)` gives the PNG path for `picture`, `photoPanel`, `imageCards`, `persona`. Pick by the tags column: `grep -i "<idea>" references/assets3d.json`.
+- **Where the files are:** `~/.cache/casedeck/assets3d/{512,256,128}/<name>.png`, white removed and trimmed. `icon()` picks the size that stays sharp.
+- **Missing files:** the build stops with the command to run. Render them with `python3 scripts/gen_assets3d.py --only <names> --budget <neurons left today>` (Cloudflare Workers AI, FLUX.2 klein 4B, about 95 neurons per image; credentials in `~/.config/casedeck/cloudflare.env`). Read today's use on the Workers AI dashboard first and keep the run well under the free 10,000.
+- **New subjects:** add a row to `references/assets3d.json` (style `icon`, `person` or `iso`; subject in plain words, no brand, no real person), render it, look at the PNG before using it.
+- **Credit:** "Visual dibuat untuk deck ini" / "visual generated for this deck" in the source line. Never present a 3D asset as a photo or as a real product.
+- **Mix with logos and photos, not instead of them:** a brand still gets its official logo (rule 12); a 3D asset illustrates an idea, a role or a place.
+
+## 7. When nothing is found
 
 Try at least two queries and two sources per brand. Still nothing: use the Tabler icon, finish the deck, and list the missing logo in the delivery message.

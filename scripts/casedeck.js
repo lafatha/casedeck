@@ -64,8 +64,28 @@ const hline = (s, x, y, w, o = {}) => s.addShape(pres.shapes.LINE, { x, y, w, h:
 const vline = (s, x, y, h, o = {}) => s.addShape(pres.shapes.LINE, { x, y, w: 0, h, line: { color: o.color || RULE, width: o.w || 0.75, dashType: o.dash } });
 // A logo file path works anywhere an icon name does: icon: "/abs/path/brand.png" puts the brand's logo in the ring or bullet.
 const isLogo = (I) => typeof I === "string" && /[\\/]|\.(png|jpe?g|webp)$/i.test(I);
+// 3D asset library (references/assets3d.json, rendered by scripts/gen_assets3d.py into ~/.cache/casedeck/assets3d).
+// Use icon: "3d:lightbulb" anywhere an icon goes, or cd.asset3d("person-mother-hijab", 512) for a picture path.
+const A3D = process.env.CASEDECK_ASSETS3D || require("path").join(require("os").homedir(), ".cache", "casedeck", "assets3d");
+const is3d = (I) => typeof I === "string" && I.startsWith("3d:");
+function asset3d(name, size = 256) {
+  const f = require("path").join(A3D, String(size), name + ".png");
+  if (!fs.existsSync(f)) throw new Error(`3D asset "${name}" not found at ${f}. Run: python3 scripts/gen_assets3d.py --only ${name} (names in references/assets3d.json)`);
+  return f;
+}
+// Pick the smallest rendered size that stays sharp at k inches (about 150 px per inch on screen).
+const res3d = (I, k = 0.5) => (is3d(I) ? asset3d(I.slice(3), k * 150 <= 128 ? 128 : k * 150 <= 256 ? 256 : 512) : I);
+// Trim transparent margins (3D assets are padded squares) so a tall character fills its frame.
+async function tight(file) {
+  const path = require("path"), dir = path.join(require("os").tmpdir(), "casedeck-tight");
+  fs.mkdirSync(dir, { recursive: true });
+  const out = path.join(dir, require("crypto").createHash("md5").update(file).digest("hex") + ".png");
+  if (!fs.existsSync(out)) await sharp(file).trim().png().toFile(out);
+  return out;
+}
 const wideWarned = new Set();
 const icon = async (s, I, x, y, k = 0.2, c = INK) => {
+  I = res3d(I, k);
   if (!isLogo(I)) return s.addImage({ data: await iconPng(I, c), x, y, w: k, h: k });
   const m = await sharp(I).metadata();
   if (m.width / m.height > 1.8 && !wideWarned.has(I)) { wideWarned.add(I); console.warn(`casedeck: wide logo in an icon slot (${I}); it renders tiny. Use the square mark/symbol file for icons, and the full wordmark in logoWall, assetStrip or picture.`); }
@@ -80,6 +100,8 @@ async function header(s, { x, y, w, h = 0.32 }, label, o = {}) {
   if (label) T(s, label, { x: x + 0.15, y, w: w - 0.3, h, fontSize: o.fontSize || 12, bold: true, color: WHITE, align: o.align || "left" });
 }
 async function ring(s, I, x, y, d, o = {}) {
+  // A 3D asset ("3d:<name>") stands on its own: no ring, drawn a little larger than a ring icon.
+  if (is3d(I)) { const k = d * 1.25; return icon(s, I, x + (d - k) / 2, y + (d - k) / 2, k); }
   const logo = isLogo(I), mode = STYLE.icons;
   if (mode === "bare" && !logo) { const k = d * 0.62; return icon(s, I, x + (d - k) / 2, y + (d - k) / 2, k, P.main); }
   const solid = mode === "solid" && !logo;
@@ -1375,3 +1397,363 @@ function loadProfile(name) {
   return Object.fromEntries(Object.entries({ palette, style, brand }).filter(([, v]) => v != null));
 }
 function listProfiles() { const d = PROFILE_DIR(); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : []; }
+
+// ================================================================ V7: CASE AND PROCESS STRUCTURES
+// Structures for arguing a case and diagnosing a process:
+// a key-takeaway strip, a situation-to-impact summary, personas, yes/no capability grids, fishbone,
+// Pareto, control chart, risk matrix, journey with an emotion line, letter frameworks, market sizing,
+// formula cards and current-versus-future flows. Same rules as every block: square corners, palette only.
+
+// Key takeaway strip: dashed accent outline, icon in a solid circle on the left, one bold sentence.
+// Put it at the foot of a dense slide (rest/foot grid). text: string; label: optional small lead ("Key takeaway").
+async function takeaway(s, { x, y, w, h = 0.78 }, { text, icon: I = "TbBulb", label }) {
+  s.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: WHITE }, line: { color: P.main, width: 1.25, dashType: "dash" } });
+  const d = Math.min(0.56, h - 0.16), cx = x + 0.16;
+  if (is3d(I)) await icon(s, I, cx - 0.04, y + (h - d - 0.08) / 2, d + 0.08);
+  else { s.addShape(pres.shapes.OVAL, { x: cx, y: y + (h - d) / 2, w: d, h: d, fill: { color: P.main }, line: { type: "none" } });
+    const k = d * 0.56; await icon(s, I, cx + (d - k) / 2, y + (h - k) / 2, k, WHITE); }
+  const tx = cx + d + 0.2, tw = w - (tx - x) - 0.2;
+  const runs = label ? [{ text: label + ": ", options: { bold: true, color: P.main } }, { text, options: { bold: true, italic: true } }] : [{ text, options: { bold: true, italic: true } }];
+  T(s, runs, { x: tx, y: y + 0.04, w: tw, h: h - 0.08, fontSize: 11.5, align: "left" });
+}
+
+// Situation -> complication -> question -> answer -> impact, one row each, labels in a left column.
+// rows: [{label, text} | {label, items: [{title, text, icon}]} | {label, kpis: [{value, label}]} ], hi: index of the row in the accent (usually the question or answer).
+async function scqa(s, { x, y, w, h }, { rows: rs, hi = -1, labelW = 1.7 }) {
+  const g = 0.1, n = rs.length;
+  const weight = rs.map((r) => (r.items || r.kpis ? 1.35 : 1)), tot = weight.reduce((a, b) => a + b, 0);
+  let cy = y;
+  for (let i = 0; i < n; i++) {
+    const r = rs[i], rh = (h - g * (n - 1)) * weight[i] / tot, cx = x + labelW + 0.12, cw = w - labelW - 0.12;
+    await grad(s, x, cy, labelW, rh);
+    const lk = r.icon ? Math.min(0.5, rh * 0.62) : 0;
+    if (r.icon) await icon(s, r.icon, x + 0.08, cy + (rh - lk) / 2, lk, WHITE);
+    T(s, r.label, { x: x + 0.12 + lk, y: cy, w: labelW - 0.2 - lk, h: rh, fontSize: 12, bold: true, color: WHITE });
+    if (r.items) {
+      const m = r.items.length, ig = 0.1, iw = (cw - ig * (m - 1)) / m;
+      for (let j = 0; j < m; j++) {
+        const it = r.items[j], ix = cx + j * (iw + ig);
+        box(s, ix, cy, iw, rh, i === hi ? {} : { fill: P.tint, noLine: true });
+        const k = Math.min(0.42, rh * 0.38);
+        await icon(s, it.icon, ix + 0.12, cy + (rh - k) / 2, k, P.main);
+        T(s, twoLine(it.title, it.text || "", { a: 10.5, b: 9 }), { x: ix + 0.2 + k, y: cy + 0.04, w: iw - k - 0.3, h: rh - 0.08, align: "left" });
+      }
+    } else if (r.kpis) {
+      const m = r.kpis.length, kw = cw / m;
+      box(s, cx, cy, cw, rh, {});
+      for (let j = 0; j < m; j++) {
+        if (j) vline(s, cx + j * kw, cy + 0.1, rh - 0.2);
+        const kk = r.kpis[j].icon ? Math.min(0.55, rh * 0.7) : 0, run = [{ text: r.kpis[j].value, options: { bold: true, fontSize: 18, color: P.main, breakLine: true } }, { text: r.kpis[j].label, options: { fontSize: 9 } }];
+        if (kk) { await icon(s, r.kpis[j].icon, cx + j * kw + 0.25, cy + (rh - kk) / 2, kk, P.main); T(s, run, { x: cx + j * kw + 0.35 + kk, y: cy, w: kw - kk - 0.5, h: rh, align: "left" }); }
+        else T(s, run, { x: cx + j * kw + 0.08, y: cy, w: kw - 0.16, h: rh, align: "center" });
+      }
+    } else if (i === hi) {
+      await grad(s, cx, cy, cw, rh);
+      T(s, r.text, { x: cx + 0.18, y: cy, w: cw - 0.36, h: rh, fontSize: 12, bold: true, italic: true, color: WHITE, align: "center" });
+    } else {
+      box(s, cx, cy, cw, rh, {});
+      const tk = r.textIcon ? Math.min(0.5, rh * 0.7) : 0;
+      if (tk) await icon(s, r.textIcon, cx + 0.15, cy + (rh - tk) / 2, tk, P.main);
+      T(s, r.text, { x: cx + 0.15 + (tk ? tk + 0.15 : 0), y: cy, w: cw - 0.3 - (tk ? tk + 0.15 : 0), h: rh, fontSize: 10.5 });
+    }
+    cy += rh + g;
+  }
+}
+
+// Persona card: a character picture (3D asset or photo) beside name, tagline band and label/value rows.
+// image: path or "3d:<name>"; rows: [{label: "Behaviour", text}] (Behaviour, Pain, Goal, Needs is the usual set).
+async function persona(s, { x, y, w, h }, { image, name, tagline, rows: rs, imageW }) {
+  const iw = imageW || Math.min(1.9, w * 0.3);
+  if (image) await picture(s, { x, y, w: iw, h }, await tight(res3d(image, 3)), { alt: "persona", valign: "bottom" });
+  const tx = x + iw + 0.12, tw = w - iw - 0.12, nameH = 0.36, tagH = tagline ? 0.34 : 0, lw0 = rs.some((r) => r.icon) ? 1.25 : 0.95;
+  T(s, name, { x: tx, y, w: tw, h: nameH, fontSize: 14, bold: true });
+  if (tagline) { await grad(s, tx, y + nameH, tw, tagH); T(s, tagline, { x: tx + 0.1, y: y + nameH, w: tw - 0.2, h: tagH, fontSize: 10.5, bold: true, italic: true, color: WHITE, align: "center" }); }
+  const top = y + nameH + tagH + 0.08, g = 0.06, rh = (y + h - top - g * (rs.length - 1)) / rs.length, lw = lw0;
+  for (let i = 0; i < rs.length; i++) {
+    const ry = top + i * (rh + g);
+    box(s, tx, ry, lw, rh, { fill: P.tint, noLine: true });
+    const pk = rs[i].icon ? Math.min(0.34, rh * 0.6) : 0;
+    if (pk) await icon(s, rs[i].icon, tx + 0.05, ry + (rh - pk) / 2, pk, P.main);
+    T(s, rs[i].label, { x: tx + 0.06 + pk, y: ry, w: lw - 0.12 - pk, h: rh, fontSize: 9.5, bold: true, align: "center" });
+    box(s, tx + lw + 0.06, ry, tw - lw - 0.06, rh, { line: RULE, lw: 0.75 });
+    T(s, rs[i].text, { x: tx + lw + 0.16, y: ry, w: tw - lw - 0.26, h: rh, fontSize: 9.5 });
+  }
+}
+
+// Yes/no capability grid (resource tests, competitor feature check): a filled accent circle with a check for yes,
+// an outlined black circle with a cross for no, text cells allowed. cols: ["Valuable", ...]; rows: [{label, icon, cells: [true, false, "text"], result}]
+// resultHead: title of an optional last column that states the consequence (accent when every cell is true).
+async function checkMatrix(s, { x, y, w, h }, { cols: cs, rows: rs, labelW = 3.0, resultHead, labelHead = "" }) {
+  const hh = 0.4, resW = resultHead ? 2.2 : 0, cw = (w - labelW - resW) / cs.length, rh = (h - hh - 0.06) / rs.length;
+  await header(s, { x, y, w: labelW - 0.04, h: hh }, labelHead);
+  cs.forEach((c, j) => { box(s, x + labelW + j * cw, y, cw - 0.04, hh, { fill: P.tint, noLine: true }); T(s, c, { x: x + labelW + j * cw, y, w: cw - 0.04, h: hh, fontSize: 10, bold: true, align: "center" }); });
+  if (resultHead) { await grad(s, x + w - resW, y, resW, hh); T(s, resultHead, { x: x + w - resW, y, w: resW, h: hh, fontSize: 10, bold: true, color: WHITE, align: "center" }); }
+  for (let i = 0; i < rs.length; i++) {
+    const r = rs[i], ry = y + hh + 0.06 + i * rh;
+    if (i) hline(s, x, ry, w);
+    const k = Math.min(0.34, rh * 0.6);
+    if (r.icon) await icon(s, r.icon, x + 0.08, ry + (rh - k) / 2, k, P.main);
+    T(s, r.label, { x: x + (r.icon ? k + 0.18 : 0.08), y: ry, w: labelW - (r.icon ? k + 0.26 : 0.16), h: rh, fontSize: 10, bold: true });
+    for (let j = 0; j < cs.length; j++) {
+      const v = r.cells[j], cx = x + labelW + j * cw, d = Math.min(0.34, rh * 0.62);
+      if (typeof v === "boolean") {
+        const ox = cx + (cw - 0.04 - d) / 2, oy = ry + (rh - d) / 2;
+        s.addShape(pres.shapes.OVAL, { x: ox, y: oy, w: d, h: d, fill: { color: v ? P.main : WHITE }, line: { color: v ? P.main : INK, width: 1 } });
+        await icon(s, v ? "TbCheck" : "TbX", ox + d * 0.2, oy + d * 0.2, d * 0.6, v ? WHITE : INK);
+      } else T(s, String(v), { x: cx + 0.04, y: ry, w: cw - 0.12, h: rh, fontSize: 9.5, align: "center" });
+    }
+    if (resultHead) {
+      const all = r.cells.every((v) => v === true);
+      T(s, r.result || "", { x: x + w - resW + 0.08, y: ry, w: resW - 0.16, h: rh, fontSize: 9.5, bold: all, color: all ? P.main : INK, align: "center" });
+    }
+  }
+}
+
+// Fishbone (cause and effect): spine to an effect box on the right, bones alternate above and below.
+// effect: string; bones: [{label, causes: ["...", "..."]}] (4-6 bones, 2-3 short causes each).
+async function fishbone(s, { x, y, w, h }, { effect, bones }) {
+  const ew = Math.min(2.2, w * 0.2), sx = x, ex = x + w - ew, my = y + h / 2;
+  await grad(s, ex, my - 0.5, ew, 1.0);
+  T(s, effect, { x: ex + 0.1, y: my - 0.5, w: ew - 0.2, h: 1.0, fontSize: 11, bold: true, color: WHITE, align: "center" });
+  s.addShape(pres.shapes.LINE, { x: sx, y: my, w: ex - sx, h: 0, line: { color: INK, width: 2, endArrowType: "triangle" } });
+  const top = bones.filter((_, i) => i % 2 === 0), bot = bones.filter((_, i) => i % 2 === 1), per = Math.max(top.length, bot.length);
+  const slot = (ex - sx - 0.3) / per, bh = h / 2 - 0.42, lab = 0.42, dx = Math.min(0.9, slot * 0.45);
+  const draw = async (b, i, up) => {
+    const bx = sx + 0.15 + i * slot, tipX = bx + dx + slot * 0.35, ly = up ? y : y + h - lab;
+    box(s, bx, ly, slot * 0.82, lab, { fill: P.tint, noLine: true });
+    if (b.icon) await icon(s, b.icon, bx + 0.06, ly + 0.02, lab - 0.04, P.main);
+    T(s, b.label, { x: bx + (b.icon ? lab : 0), y: ly, w: slot * 0.82 - (b.icon ? lab : 0), h: lab, fontSize: 10.5, bold: true, align: "center" });
+    const y1 = up ? y + lab : y + h - lab, x1 = bx + slot * 0.41;
+    line2(s, x1, y1, tipX, my, { color: P.main, w: 1.25 });
+    const cs = b.causes || [];
+    for (let c = 0; c < cs.length; c++) {
+      const f = (c + 1) / (cs.length + 1), cy = y1 + (my - y1) * f, cx = x1 + (tipX - x1) * f;
+      hline(s, cx - 0.05, cy, 0.25, { color: INK });
+      T(s, cs[c], { x: cx + 0.24, y: cy - 0.17, w: slot * 0.75, h: 0.34, fontSize: 9, align: "left" });
+    }
+  };
+  for (let i = 0; i < top.length; i++) await draw(top[i], i, true);
+  for (let i = 0; i < bot.length; i++) await draw(bot[i], i, false);
+}
+
+// Pareto: bars sorted high to low, cumulative share line with dots, dashed 80% line; bars up to the 80% cut in the accent.
+// items: [{label, value}]; unit for the value labels.
+async function pareto(s, { x, y, w, h }, { title, head = "grad", items, unit = "", cut = 80 }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), labH = 0.44, axW = 0.4;
+  const its = [...items].sort((a, b) => b.value - a.value), sum = its.reduce((a, b) => a + b.value, 0), M = its[0].value;
+  const gx = x + axW, gw = w - 2 * axW, base = y + h - labH, gh = base - top - 0.25, n = its.length, cw = gw / n, bw = cw * 0.62;
+  hline(s, gx, base, gw, { color: INK, w: 1 });
+  const cutY = base - gh * cut / 100;
+  hline(s, gx, cutY, gw, { color: P.main, dash: "dash" });
+  T(s, cut + "%", { x: gx + gw + 0.04, y: cutY - 0.12, w: axW, h: 0.24, fontSize: 9, bold: true, color: P.main });
+  let run = 0, prev = null;
+  for (let i = 0; i < n; i++) {
+    const it = its[i], bh = Math.max(0.03, gh * (its.some((q) => q.icon) ? 0.72 : 0.92) * it.value / M), bx = gx + i * cw + (cw - bw) / 2, inCut = run / sum * 100 < cut;
+    if (inCut) await grad(s, bx, base - bh, bw, bh); else box(s, bx, base - bh, bw, bh, { fill: P.tint, lw: 0.75 });
+    T(s, it.value + unit, { x: gx + i * cw, y: base - bh - 0.24, w: cw, h: 0.22, fontSize: 9, bold: true, align: "center" });
+    if (it.icon) { const pk = Math.min(0.42, cw * 0.5); await icon(s, it.icon, gx + i * cw + (cw - pk) / 2, base - bh - 0.28 - pk, pk, P.main); }
+    T(s, it.label, { x: gx + i * cw + 0.03, y: base + 0.04, w: cw - 0.06, h: labH - 0.04, fontSize: 9, align: "center", valign: "top" });
+    run += it.value;
+    const pt = { x: gx + i * cw + cw / 2, y: base - gh * run / sum };
+    if (prev) line2(s, prev.x, prev.y, pt.x, pt.y, { color: INK, w: 1.25 });
+    prev = pt;
+  }
+  run = 0;
+  for (let i = 0; i < n; i++) {
+    run += its[i].value; const px = gx + i * cw + cw / 2, py = base - gh * run / sum;
+    s.addShape(pres.shapes.OVAL, { x: px - 0.05, y: py - 0.05, w: 0.1, h: 0.1, fill: { color: INK }, line: { type: "none" } });
+  }
+}
+
+// Control chart: observations as a line, centre line and upper/lower control limits; points outside the limits in the accent.
+// points: [numbers]; cl, ucl, lcl: numbers; labels: optional {cl, ucl, lcl} text.
+async function controlChart(s, { x, y, w, h }, { title, head = "grad", points, cl, ucl, lcl, labels = {} }) {
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), labW = 1.0, gx = x, gw = w - labW, gh = y + h - top - 0.1;
+  const lo = Math.min(lcl, ...points), hi = Math.max(ucl, ...points), pad = (hi - lo) * 0.12, Y = (v) => top + gh - gh * (v - lo + pad) / (hi - lo + 2 * pad);
+  box(s, gx, top, gw, gh, { line: RULE, lw: 0.75 });
+  const lim = [[ucl, labels.ucl || "Batas atas " + ucl, P.main, "dash"], [cl, labels.cl || "Rata-rata " + cl, INK, undefined], [lcl, labels.lcl || "Batas bawah " + lcl, P.main, "dash"]];
+  for (const [v, t, c, d] of lim) { hline(s, gx, Y(v), gw, { color: c, w: 1, dash: d }); T(s, t, { x: gx + gw + 0.06, y: Y(v) - 0.14, w: labW - 0.06, h: 0.28, fontSize: 9, bold: true, color: c }); }
+  const n = points.length, dx = gw / (n + 1);
+  for (let i = 1; i < n; i++) line2(s, gx + i * dx, Y(points[i - 1]), gx + (i + 1) * dx, Y(points[i]), { color: INK, w: 1 });
+  for (let i = 0; i < n; i++) {
+    const out = points[i] > ucl || points[i] < lcl, d = out ? 0.14 : 0.08;
+    s.addShape(pres.shapes.OVAL, { x: gx + (i + 1) * dx - d / 2, y: Y(points[i]) - d / 2, w: d, h: d, fill: { color: out ? P.main : INK }, line: { type: "none" } });
+  }
+}
+
+// Risk matrix: likelihood (x) by impact (y) grid shaded from tint to accent, numbered circles in their cells,
+// the risk list with mitigations beside it. risks: [{label, mitigation, likelihood: 1..n, impact: 1..n}]
+async function riskMatrix(s, { x, y, w, h }, { risks, n = 3, gridW, xAxis = "Kemungkinan", yAxis = "Dampak", listTitle = "Risiko dan mitigasi" }) {
+  const gw0 = gridW || Math.min(h, w * 0.4), ax = 0.36, gx = x + ax, gs = Math.min(gw0 - ax, h - ax), cs = gs / n, gy = y;
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const sc = (c + 1) * (n - r) / (n * n); // likelihood x impact, 0..1
+    const fill = sc >= 0.6 ? P.main : sc >= 0.3 ? mix(P.main, 0.35) : sc >= 0.2 ? mix(P.main, 0.65) : P.tint;
+    box(s, gx + c * cs, gy + r * cs, cs - 0.03, cs - 0.03, { fill, noLine: true });
+  }
+  T(s, yAxis, { x: x - gs / 2 + 0.14, y: gy + gs / 2 - 0.13, w: gs, h: 0.26, rotate: 270, fontSize: 10, bold: true, align: "center" });
+  T(s, xAxis, { x: gx, y: gy + gs + 0.04, w: gs, h: 0.28, fontSize: 10, bold: true, align: "center" });
+  const used = {};
+  risks.forEach((rk, i) => {
+    const c = rk.likelihood - 1, r = n - rk.impact, key = r + "," + c, k = used[key] = (used[key] || 0) + 1, d = Math.min(0.36, cs * 0.34);
+    const ox = gx + c * cs + (cs - d) / 2 + (k - 1) * d * 0.7 - (k > 1 ? d * 0.35 : 0), oy = gy + r * cs + (cs - d) / 2;
+    s.addShape(pres.shapes.OVAL, { x: ox, y: oy, w: d, h: d, fill: { color: WHITE }, line: { color: INK, width: 1 } });
+    T(s, String(i + 1), { x: ox, y: oy, w: d, h: d, fontSize: 10, bold: true, align: "center" });
+  });
+  const lx = gx + gs + 0.35, lw = x + w - lx;
+  const top = y + (await blockHead(s, { x: lx, y, w: lw }, listTitle, "grad")), rh = (y + h - top) / risks.length;
+  for (let i = 0; i < risks.length; i++) { const rk = risks[i];
+    const ry = top + i * rh;
+    if (i) hline(s, lx, ry, lw);
+    numSquare(s, String(i + 1), lx, ry + (rh - 0.32) / 2, 0.32);
+    const rkk = rk.icon ? Math.min(0.42, rh * 0.7) : 0;
+    if (rkk) await icon(s, rk.icon, lx + 0.4, ry + (rh - rkk) / 2, rkk, P.main);
+    T(s, rk.label, { x: lx + 0.42 + (rkk ? rkk + 0.06 : 0), y: ry, w: lw * 0.42 - 0.42 - (rkk ? rkk + 0.06 : 0), h: rh, fontSize: 10, bold: true });
+    arrowMark(s, lx + lw * 0.42, ry, rh);
+    T(s, rk.mitigation, { x: lx + lw * 0.42 + 0.32, y: ry, w: lw * 0.58 - 0.32, h: rh, fontSize: 9.5 });
+  }
+}
+
+// Customer journey: stage chevrons on top, an emotion line through the stages (feel -2..2) with mood icons, rows below.
+// stages: [{label, icon, feel, rows: ["doing", "pain"]}]; rowLabels: ["Aktivitas", "Titik masalah"].
+async function journey(s, { x, y, w, h }, { stages, rowLabels = [], labelW = 1.3 }) {
+  const n = stages.length, lw = rowLabels.length ? labelW : 0, gx = x + lw, cw = (w - lw) / n, chH = 0.42;
+  for (let i = 0; i < n; i++) {
+    const cx = gx + i * cw;
+    s.addShape(pres.shapes.CHEVRON, { x: cx, y, w: cw + (i < n - 1 ? 0.12 : 0), h: chH, fill: { color: i === n - 1 ? P.main : P.tint }, line: { type: "none" } });
+    T(s, stages[i].label, { x: cx + 0.22, y, w: cw - 0.3, h: chH, fontSize: 10, bold: true, color: i === n - 1 ? WHITE : INK, align: "center" });
+  }
+  const eTop = y + chH + 0.12, eH = Math.min(1.7, h * 0.38), pad = 0.3, Y = (f) => eTop + pad + (eH - 2 * pad) * (2 - f) / 4;
+  if (lw) T(s, "Emosi", { x, y: eTop, w: lw - 0.1, h: eH, fontSize: 10, bold: true });
+  hline(s, gx, Y(0), w - lw, { dash: "dash" });
+  for (let i = 1; i < n; i++) line2(s, gx + (i - 0.5) * cw, Y(stages[i - 1].feel), gx + (i + 0.5) * cw, Y(stages[i].feel), { color: P.main, w: 2 });
+  const face3d = (f) => (f >= 1 ? "happy-face" : f <= -2 ? "angry-face" : f <= -1 ? "sad-face" : "neutral-face");
+  const has3d = (n) => fs.existsSync(require("path").join(A3D, "128", n + ".png"));
+  const mood = (f) => (has3d(face3d(f)) ? "3d:" + face3d(f) : f >= 1 ? "TbMoodHappy" : f <= -1 ? "TbMoodSad" : "TbMoodEmpty");
+  for (let i = 0; i < n; i++) {
+    const d = 0.46, cx = gx + (i + 0.5) * cw - d / 2, cy = Y(stages[i].feel) - d / 2, f = stages[i].feel;
+    const I = stages[i].iconOnLine ? stages[i].icon : mood(f);
+    if (!is3d(I)) s.addShape(pres.shapes.OVAL, { x: cx, y: cy, w: d, h: d, fill: { color: f <= -1 ? P.main : WHITE }, line: { color: P.main, width: 1 } });
+    if (is3d(I)) await icon(s, I, cx - 0.04, cy - 0.04, d + 0.08); else await icon(s, I, cx + 0.07, cy + 0.07, d - 0.14, f <= -1 ? WHITE : INK);
+  }
+  const rTop = eTop + eH + 0.14, nr = rowLabels.length || (stages[0].rows || []).length;
+  if (!nr) return;
+  const rh = (y + h - rTop - 0.06 * (nr - 1)) / nr;
+  for (let r = 0; r < nr; r++) {
+    const ry = rTop + r * (rh + 0.06);
+    if (lw) { box(s, x, ry, lw - 0.08, rh, { fill: r === nr - 1 ? P.main : INK, noLine: true }); T(s, rowLabels[r], { x: x + 0.06, y: ry, w: lw - 0.2, h: rh, fontSize: 10, bold: true, color: WHITE }); }
+    for (let i = 0; i < n; i++) {
+      const cx = gx + i * cw + 0.04;
+      box(s, cx, ry, cw - 0.08, rh, r === nr - 1 ? { fill: P.tint, noLine: true } : { line: RULE, lw: 0.75 });
+      const si = r === 0 && stages[i].icon && !(is3d(stages[i].icon) && stages[i].iconOnLine) ? stages[i].icon : null, sk = si ? Math.min(0.5, rh * 0.55) : 0;
+      if (si) await icon(s, si, cx + 0.08, ry + (rh - sk) / 2, sk, P.main);
+      T(s, (stages[i].rows || [])[r] || "", { x: cx + 0.08 + (sk ? sk + 0.08 : 0), y: ry, w: cw - 0.24 - (sk ? sk + 0.08 : 0), h: rh, fontSize: 9.5 });
+    }
+  }
+}
+
+// Letter framework: each letter of a coined name in a solid square, its pillar title and line beside it.
+// letters: [{letter, title, text, icon}]; dir: "rows" (stacked) | "cols" (side by side, letter on top).
+async function acronym(s, { x, y, w, h }, { letters, dir = "rows", hi = -1 }) {
+  const n = letters.length, g = 0.1;
+  for (let i = 0; i < n; i++) {
+    const L0 = letters[i];
+    if (dir === "rows") {
+      const rh = (h - g * (n - 1)) / n, ry = y + i * (rh + g), d = Math.min(rh, 0.8);
+      if (i === hi) await grad(s, x, ry, d, rh); else box(s, x, ry, d, rh, { fill: P.main, noLine: true });
+      T(s, L0.letter, { x, y: ry, w: d, h: rh, fontSize: 26, bold: true, color: WHITE, align: "center" });
+      box(s, x + d + 0.08, ry, w - d - 0.08, rh, i === hi ? { lw: 1.25 } : { fill: P.tint, noLine: true });
+      const k = Math.min(0.42, rh * 0.55);
+      await icon(s, L0.icon, x + d + 0.22, ry + (rh - k) / 2, k, P.main);
+      T(s, twoLine(L0.title, L0.text || "", { a: 11.5, b: 9.5 }), { x: x + d + 0.36 + k, y: ry + 0.03, w: w - d - k - 0.5, h: rh - 0.06, align: "left" });
+    } else {
+      const cw = (w - g * (n - 1)) / n, cx = x + i * (cw + g), lh = Math.min(0.9, h * 0.24);
+      if (i === hi) await grad(s, cx, y, cw, lh); else box(s, cx, y, cw, lh, { fill: P.main, noLine: true });
+      T(s, L0.letter, { x: cx, y, w: cw, h: lh, fontSize: 30, bold: true, color: WHITE, align: "center" });
+      box(s, cx, y + lh + 0.06, cw, h - lh - 0.06, i === hi ? { lw: 1.25 } : { fill: P.tint, noLine: true });
+      await vstack(s, { x: cx + 0.1, y: y + lh + 0.1, w: cw - 0.2, h: h - lh - 0.14 }, [{ icon: L0.icon, k: 0.42, color: P.main }, { text: L0.title, pt: 11, bold: true }, { text: L0.text, pt: 9.5 }]);
+    }
+  }
+}
+
+// Market sizing: nested circles (total -> serviceable -> obtainable), innermost in the accent, explanations to the right with leader lines.
+// levels outer to inner: [{label, value, text}]
+async function marketSize(s, { x, y, w, h }, { levels }) {
+  const n = levels.length, D = Math.min(h, w * 0.48), cx = x + D / 2, by = y + h - (h - D) / 2;
+  for (let i = 0; i < n; i++) {
+    const d = D * (1 - i * 0.27), oy = by - d, last = i === n - 1;
+    s.addShape(pres.shapes.OVAL, { x: cx - d / 2, y: oy, w: d, h: d, fill: { color: last ? P.main : i === 0 ? P.tint : mix(P.main, 0.55) }, line: { color: WHITE, width: 1.5 } });
+    const bandH = i < n - 1 ? D * 0.27 : d;
+    T(s, [{ text: levels[i].value, options: { bold: true, fontSize: last ? 16 : 14, breakLine: true } }, { text: levels[i].label, options: { fontSize: 9.5, bold: true } }],
+      { x: cx - d / 2 + 0.1, y: oy + (last ? 0 : 0.05), w: d - 0.2, h: last ? d : Math.min(0.62, bandH), color: last ? WHITE : INK, align: "center" });
+  }
+  const tx = x + D + 0.45, tw = x + w - tx, rh = h / n;
+  for (let i = 0; i < n; i++) {
+    const ry = y + i * rh, d = D * (1 - i * 0.27), r0 = d / 2, ccy = by - r0, my = by - d + (i < n - 1 ? D * 0.135 : r0);
+    const ex = cx + Math.sqrt(Math.max(0, r0 * r0 - (my - ccy) ** 2));
+    line2(s, ex, my, tx - 0.05, ry + rh / 2, { color: INK });
+    box(s, tx, ry + 0.05, tw, rh - 0.1, i === n - 1 ? { lw: 1.25 } : { fill: P.tint, noLine: true });
+    const mk = levels[i].icon ? Math.min(0.6, rh * 0.6) : 0;
+    if (mk) await icon(s, levels[i].icon, tx + 0.12, ry + (rh - mk) / 2, mk, P.main);
+    T(s, twoLine(levels[i].label + "  " + levels[i].value, levels[i].text || "", { a: 11, b: 9.5 }), { x: tx + 0.15 + (mk ? mk + 0.1 : 0), y: ry + 0.05, w: tw - 0.3 - (mk ? mk + 0.1 : 0), h: rh - 0.1, align: "left" });
+  }
+}
+
+// Formula card: what is measured, the formula, the numbers put in, and the result in the accent.
+// title; formula: "Cacat per sejuta peluang = cacat / (unit x peluang) x 1.000.000"; steps: ["81 / (179 x 3) x 1.000.000"]; result: "150.838"; label: "Tingkat sigma 2,5"
+async function formulaCard(s, { x, y, w, h }, { title, icon: I = "TbMathFunction", formula, steps = [], result, label }) {
+  const hh = 0.36; await header(s, { x, y, w, h: hh }, title);
+  const top = y + hh + 0.1, resH = Math.min(1.0, h * 0.32), bodyH = y + h - top - resH - 0.1;
+  box(s, x, top, w, bodyH, { line: RULE, lw: 0.75 });
+  const k = 0.42; await icon(s, I, x + 0.15, top + 0.12, k, P.main);
+  T(s, formula, { x: x + 0.15 + k + 0.12, y: top + 0.06, w: w - k - 0.42, h: 0.54, fontSize: 11, bold: true });
+  const sh = Math.min(0.42, (bodyH - 0.7) / Math.max(1, steps.length)), sy = top + 0.62 + Math.max(0, (bodyH - 0.62 - sh * steps.length) / 2);
+  steps.forEach((st, i) => { arrowMark(s, x + 0.15, sy + i * sh, sh); T(s, st, { x: x + 0.5, y: sy + i * sh, w: w - 0.65, h: sh, fontSize: 10.5 }); });
+  await grad(s, x, y + h - resH, w, resH);
+  T(s, [{ text: result, options: { bold: true, fontSize: 22, breakLine: !!label } }].concat(label ? [{ text: label, options: { fontSize: 10, bold: true } }] : []),
+    { x: x + 0.1, y: y + h - resH, w: w - 0.2, h: resH, color: WHITE, align: "center" });
+}
+
+// Current versus future flow: today's steps (many, outlined) on one row, the redesigned steps (fewer, tinted) under them,
+// a verdict at the end of each row ("Tinggi", "Rendah"). current/future: {label, steps: ["..."], verdict}
+async function currentFuture(s, { x, y, w, h }, { current, future, verdictTitle }) {
+  const lw = 1.35, vw = 1.5, gx = x + lw, gw = w - lw - vw - 0.15, rh = Math.min(1.4, (h - 0.2) / 2);
+  const row = async (r, ry, fut) => {
+    if (r.icon) { const k = Math.min(0.6, rh * 0.5); await icon(s, r.icon, x + (lw - 0.1 - k) / 2, ry + 0.06, k, P.main);
+      T(s, r.label, { x, y: ry + k + 0.1, w: lw - 0.1, h: rh - k - 0.16, fontSize: 11, bold: true, align: "center", valign: "top" }); }
+    else T(s, r.label, { x, y: ry, w: lw - 0.1, h: rh, fontSize: 11, bold: true });
+    const n = r.steps.length, ar = 0.26, bw = (gw - ar * (n - 1)) / n;
+    for (let i = 0; i < n; i++) {
+      const bx = gx + i * (bw + ar);
+      if (fut && i === n - 1) await grad(s, bx, ry, bw, rh); else box(s, bx, ry, bw, rh, fut ? { fill: P.tint, noLine: true } : { line: INK, lw: 0.75 });
+      const st = typeof r.steps[i] === "string" ? { text: r.steps[i] } : r.steps[i], last = fut && i === n - 1;
+      if (st.icon) await vstack(s, { x: bx + 0.06, y: ry + 0.04, w: bw - 0.12, h: rh - 0.08 }, [{ icon: st.icon, k: Math.min(0.55, rh * 0.45), color: last ? WHITE : P.main }, { text: st.text, pt: 9.5, bold: fut, color: last ? WHITE : INK }]);
+      else T(s, st.text, { x: bx + 0.06, y: ry, w: bw - 0.12, h: rh, fontSize: 9.5, bold: fut, color: last ? WHITE : INK, align: "center" });
+      if (i < n - 1) arrowMark(s, bx + bw - 0.02, ry, rh, { w: ar + 0.04 });
+    }
+    s.addShape(pres.shapes.RIGHT_ARROW, { x: gx + gw + 0.02, y: ry + rh * 0.3, w: 0.13, h: rh * 0.4, fill: { color: fut ? P.main : INK }, line: { type: "none" } });
+    T(s, r.verdict || "", { x: x + w - vw, y: ry, w: vw, h: rh, fontSize: 15, bold: true, color: fut ? P.main : INK, align: "center" });
+  };
+  const y0 = y + (h - 2 * rh - 0.2) / 2;
+  if (verdictTitle) T(s, verdictTitle, { x: x + w - vw, y: y0 - 0.3, w: vw, h: 0.26, fontSize: 9, bold: true, align: "center" });
+  await row(current, y0, false);
+  hline(s, x, y0 + rh + 0.1, w, { dash: "dash" });
+  await row(future, y0 + rh + 0.2, true);
+}
+
+// Image cards: a large 3D asset, isometric scene or photo on top, a title band and a line under it; optional value tag.
+// The service / feature / pillar row that case decks illustrate with big pictures. items: [{image, title, text, value}]; hi: index in the accent.
+async function imageCards(s, { x, y, w, h }, { items, hi = -1, band = "tint" }) {
+  const n = items.length, g = 0.15, cw = (w - g * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const it = items[i], cx = x + i * (cw + g), on = i === hi, tH = 0.4, txtH = Math.min(0.95, h * 0.28), imgH = h - tH - txtH - 0.1;
+    box(s, cx, y, cw, h, on ? { lw: 1.5 } : { line: RULE, lw: 0.75 });
+    if (it.image) await picture(s, { x: cx + 0.12, y: y + 0.1, w: cw - 0.24, h: imgH - 0.05 }, await tight(res3d(it.image, imgH)), { alt: it.title });
+    const by = y + imgH + 0.05;
+    if (on || band === "grad") await grad(s, cx, by, cw, tH); else box(s, cx, by, cw, tH, { fill: P.tint, noLine: true });
+    T(s, it.title, { x: cx + 0.08, y: by, w: cw - 0.16, h: tH, fontSize: 11, bold: true, color: on || band === "grad" ? WHITE : INK, align: "center" });
+    const rest = it.value ? [{ text: it.value, options: { bold: true, fontSize: 14, color: P.main, breakLine: true } }] : [];
+    T(s, rest.concat([{ text: it.text || "", options: { fontSize: 9.5 } }]), { x: cx + 0.1, y: by + tH + 0.03, w: cw - 0.2, h: y + h - by - tH - 0.06, align: "center" });
+  }
+}
+
+Object.assign(module.exports, { asset3d, imageCards, takeaway, scqa, persona, checkMatrix, fishbone, pareto, controlChart, riskMatrix, journey, acronym, marketSize, formulaCard, currentFuture });

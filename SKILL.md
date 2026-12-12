@@ -1,6 +1,6 @@
 ---
 name: casedeck
-description: Turn one chapter or section of a document (report, thesis, case study, interview analysis) into a few dense, minimalist, consulting-style PowerPoint slides with core content only, no cover, agenda, intro or thank-you slide. Square boxes, circles as the only rounded shape, gradient header bars, line icons everywhere, the official logo of every brand named (searched on the web without being asked) and other web-sourced assets with the background removed, black/white text, one accent colour (red by default), no acronyms. Use when the user types /casedeck or asks for a "packed", "padat", "slide inti" or "kayak deck konsultan" .pptx built from a document section.
+description: Turn one chapter or section of a document (report, thesis, case study, interview analysis) into a few dense, minimalist, consulting-style PowerPoint slides with core content only, no cover, agenda, intro or thank-you slide. Square boxes, circles as the only rounded shape, gradient header bars, line icons plus glossy 3D icons, characters and isometric scenes from its own asset library, the official logo of every brand named (searched on the web without being asked) and other web-sourced assets with the background removed, black/white text, one accent colour (red by default), no acronyms. Use when the user types /casedeck or asks for a "packed", "padat", "slide inti" or "kayak deck konsultan" .pptx built from a document section.
 ---
 
 # casedeck
@@ -34,7 +34,11 @@ You build packed core slides as a **.pptx** (never PDF or any other output forma
    - drop shadows and glows
    - accent underlines below headings
    - decorative blobs and emoji
-7. **Icons on everything.** Every card, row, list item, KPI, takeaway and caveat gets a Tabler line icon (`react-icons/tb`) that fits its meaning: in a ring for headers and rows, bare and small for bullets. Never use the same icon for two different ideas on one slide.
+   - (the soft shading inside a 3D asset from the library is fine: rule 12c; never add shadows to shapes)
+7. **Icons on everything.** Every card, row, list item, KPI, takeaway and caveat gets an icon that fits its meaning. Two kinds, mixed on purpose:
+   - **3D assets** (`icon: "3d:<name>"`, rule 12c) for the items a reader should notice first: the takeaway strip, persona, image cards, row heads in a summary, fishbone bones, journey faces. A 3D asset stands without a ring.
+   - **Tabler line icons** (`react-icons/tb`) for small marks: bullets, table cells, dense lists, in a ring for headers and rows.
+   Never use the same icon for two different ideas on one slide.
 8. **Top of each slide:** the title (20 pt bold) states the conclusion, the subtitle (16 pt) says the message in one sentence, then a full-width accent rule. Nothing above the title: no kicker, chapter label or logo. Exception: in long decks the user may want a **chapter tracker** (small chips top-right, `createDeck({ tracker })` plus `slide({ chapter })`); offer it in intake round 2, never add it unasked.
 9. **Bottom of each slide:**
    - **Bottom-left holds only the source line.** No footer text, deck title, chapter name or logo. Footnotes (`slide({ footnotes })`, marked in text with `cd.sup(1)`) join the source line.
@@ -46,12 +50,12 @@ You build packed core slides as a **.pptx** (never PDF or any other output forma
     - **Small arrow markers:** where "->" reads too small (a marker before a cell, between table sides), use "|>" (`arrowMark`).
     - Big block arrows (shapes) are fine in flows.
     - `T()` auto-replaces stray dashes and arrows, but write it right anyway.
-11. **Never clone, always remix.** Follow the remix rules in `references/layouts.md`, section 5, and use the 220 recipes in `references/variants.md`:
+11. **Never clone, always remix.** Follow the remix rules in `references/layouts.md`, section 5, and use the 250 recipes in `references/variants.md`:
     - **The order comes from the context.** Pick a storyline from `references/storylines.md` (SL01-SL14) by what the audience must do and whether they already agree, choose its variant (A/B/C), then bend it (cut, merge, move a role). Two decks with different purposes never share an order, and a deck never repeats the order of an earlier deck (`plan_check.js` compares with the history).
     - **No monotony:** alternate weight (text, visual, data), direction (horizontal, vertical, radial, grid), emphasis position and density from slide to slide, and put one breathing slide (`statement`, `heroStat`, `venn`, `photoPanel`, `cycle`) in every four. Never three slides of one weight in a row, never two dense slides in a row.
     - **Content varies too, not only layout** (`references/content.md`): rotate title forms (claim, number, contrast, cause, action, comparison, condition, tension), item patterns (title-line, number-led, action, question, from-to, quote, label-value, paragraph, annotation, micro), item counts (2-7) and text length (micro, line, paragraph). No neighbouring slides with the same title form, or the same pattern with the same count.
     - Choose blocks from the content shape, not from a fixed recipe.
-    - Give every slide a recipe ID (V001-V220) and pull it at least two ways (stretch weights, flip, re-count, re-head, re-mark, re-emphasise, swap support). No recipe twice in a deck, no grid family twice in a row.
+    - Give every slide a recipe ID (V001-V250) and pull it at least two ways (stretch weights, flip, re-count, re-head, re-mark, re-emphasise, swap support). No recipe twice in a deck, no grid family twice in a row.
     - Recipes can be merged across groups when a slide carries two content shapes.
     - Every slide gets a different main block and grid.
     - Use at least three heading styles per deck.
@@ -61,7 +65,9 @@ You build packed core slides as a **.pptx** (never PDF or any other output forma
       - one data chart (`columnChart`, `barRank`, `barCompare`, `waterfall`, `scoreGrid`) or `stairs`,
       - one slide built around a **real asset** (`photoPanel`, `picture`, or a `logoWall` of real logos; see rule 12),
       - one generated visual (`svgAsset` flowchart, stack or 3D diagram) or a native-shape diagram beyond the stock blocks,
-      - one grid of tiles (`iconGrid`, `cardGrid` or `logoWall`).
+      - one grid of tiles (`iconGrid`, `cardGrid`, `imageCards` or `logoWall`),
+      - 3D assets from the library on at least half of the slides, and one picture-led slide (`imageCards`, `persona`, or an isometric scene with `picture`).
+    - **Case and process structures (group W):** decks that argue a case or diagnose a process lean on them: `scqa` as the executive summary, `persona`, `checkMatrix`, `fishbone` + `pareto`, `controlChart` + `formulaCard`, `journey`, `riskMatrix`, `marketSize`, `acronym`, `currentFuture`, `imageCards`. End dense slides with a `takeaway` strip (dashed accent box, 3D icon, one bold sentence), but not more than every other slide.
     - **Read like a strategy-firm deck, not a template:** for decks of 6 or more slides, use at least two consulting staples from group T (`argumentList` executive summary, `house`, `heatmap`, `stackedBars`, `bubbleChart`, `slope`, `stairs`). Lead with the answer: when the deck argues a case, slide 1 is usually an `argumentList` executive summary or a verdict.
     - **No block more than twice in a deck, as main or support.** Count them in the plan. Support blocks rotate too: `statusTable`, `callout`, `noteTiles` and `iconList` are the usual repeats, so watch them.
     - **At least four different grid families** across a deck of 6 or more (cols, rows, band/rest, rest/foot, thirds, 2x2, L-shape).
@@ -90,6 +96,11 @@ You build packed core slides as a **.pptx** (never PDF or any other output forma
     - **Style:** palette colours only (`cd.palette()`: main, light, deep, tint, plus black and white), Arial text that is at least 9 pt after scaling, square corners, thin strokes, no filters, shadows, glows or blur. 3D depth comes only from flat faces in tint, main and deep, never from shading or gradients beyond the palette.
     - **If the user asks for another look** (a colour, a 3D style, a hand-drawn feel), follow the user's request for that asset and keep the rest of the deck in style.
     - **Credit:** write "visual generated for this deck" in the source line. Never present a generated image as a photo or as real data.
+
+12c. **3D asset library: use it on every deck.** casedeck ships a manifest of generated 3D clay icons, cartoon characters and isometric scenes (`references/assets3d.json`, details in `references/assets.md` section 6). They give the deck the picture-rich feel of strong case decks while the layout stays casedeck's.
+    - **Plan them:** in the plan, write the asset names per slide (`assets: ["3d:persona-...", "3d:iso-warehouse"]`), chosen by the tags in the manifest.
+    - **Missing file:** the build names the command. Render with `scripts/gen_assets3d.py --only <names> --budget <neurons>`, only after checking today's Workers AI use, and never past the free daily allowance. If rendering is not possible, use a Tabler icon and say which asset was missing.
+    - **Never** use a 3D asset as a photo of a real product, place or person, or in place of a brand's logo.
 
 ### Content
 13. **Faithful content: you are only the deck maker.**
@@ -155,6 +166,7 @@ Output is always a .pptx. When the client may edit numbers, use `cd.nativeChart`
    SK=<this skill's directory>
    NP=$("$SK/scripts/setup.sh" | tail -1 | cut -d= -f2)
    ```
+   `setup.sh` also reports how many 3D assets are rendered in `~/.cache/casedeck/assets3d`.
 5. **Get the assets** (always, unless no brand or subject needs one; you don't need the user to ask):
    - **Cache first:** `python3 -I "$SK/scripts/logo_cache.py" get "<brand>"`. Sources and verified URL patterns are in `references/assets.md`; never invent a URL.
    - **Search:** use WebSearch, then open the result and take the **direct image URL**. On Wikimedia, use `https://commons.wikimedia.org/wiki/Special:FilePath/<File_name>?width=1000`.
@@ -191,7 +203,7 @@ Output is always a .pptx. When the client may edit numbers, use `cd.nativeChart`
    ```bash
    "$SK/scripts/render.sh" /scratch/deck.pptx /scratch/img
    ```
-   This uses Keynote on macOS and falls back to LibreOffice. Check each image for:
+   This uses Keynote on macOS, PowerPoint on Windows (`render_win.ps1`), and falls back to LibreOffice. Check each image for:
    - text wrapping into an icon or the next line
    - overlaps
    - text touching borders or arrows
@@ -221,12 +233,17 @@ Output is always a .pptx. When the client may edit numbers, use `cd.nativeChart`
 | Path | What it is |
 |---|---|
 | `scripts/casedeck.js` | `createDeck` (palette, `brand`, `style`, `tracker`; slides take `notes`, `footnotes`, `chapter`, `appendix`), `nativeChart` (editable PowerPoint charts), `readData` (Excel/CSV), `numFmt`, `sup`, style profiles (`saveProfile`, `loadProfile`, `listProfiles`), 56 drawn blocks (incl. `driverTree`, `marimekko`, `dumbbell`, `annotatedPicture`, `prosCons`, `fourBox`, `spectrum`, `textColumns`, `questionGrid`, `zigzag`, `argumentList`, `house`, `heatmap`, `stackedBars`, `bubbleChart`, `slope`, `stairs`, `iconGrid`, `photoPanel`, `logoWall`, `venn`, `milestones`, `statement`, `orgTree`, `cycle`), `vstack` for centred icon/title/text stacks, `svgAsset` for generated visuals, logo paths accepted as `icon`, grid helpers (`CONTENT`, `cols`, `rows`, `rowsFixed`), heading styles (`blockHead`) and the primitives. `T()` enforces Arial, a 9 pt minimum, hyphens and "->"; `arrowMark()` draws "|>". Each block's header comment gives its data shape |
+| `scripts/casedeck.js` v7 blocks | `scqa`, `persona`, `checkMatrix`, `fishbone`, `pareto`, `controlChart`, `formulaCard`, `journey`, `riskMatrix`, `marketSize`, `acronym`, `currentFuture`, `imageCards`, `takeaway`; `asset3d(name, size)` and `icon: "3d:<name>"` |
+| `references/assets3d.json` | The 3D asset manifest: name, style (icon, person, iso), subject, tags |
+| `scripts/gen_assets3d.py` | Renders the manifest with Cloudflare Workers AI into `~/.cache/casedeck/assets3d/{512,256,128}`, removes the white, trims; `--only`, `--budget`, `--sheet` |
+| `scripts/render_win.ps1` | Windows renderer used by `render.sh` (PowerPoint export) |
+| `tests/v7-spec.js` | Test deck for the v7 blocks and 3D assets (fictional content) |
 | `scripts/get_asset.py` | Downloads an image (cached by URL), removes the background (flood-fill, rembg or macOS Vision) and trims it to a transparent PNG; `--brand` keeps it in the logo cache |
 | `scripts/lift_subject.swift` | macOS Vision subject-lift helper. `get_asset.py` compiles it into `~/.cache/casedeck/bin` |
 | `scripts/setup.sh` | Installs the Node dependencies into `~/.cache/casedeck` and prints `NODE_PATH` |
 | `scripts/render.sh` | Renders a .pptx to one PNG per slide |
 | `references/layouts.md` | Content shape -> blocks, grid helpers, dials, remix rules, gallery index |
-| `references/variants.md` | 220 slide recipes (V001-V220) grouped by content shape, with ranges to pull each one; group S covers brands and tools with logos, group T consulting staples and real assets, group U the newer shapes and cross-group mixes, group V new structures with their item pattern |
+| `references/variants.md` | 250 slide recipes (V001-V250) grouped by content shape, with ranges to pull each one; group S covers brands and tools with logos, group T consulting staples and real assets, group U the newer shapes and cross-group mixes, group V new structures with their item pattern, group W case and process structures with pictures |
 | `references/content.md` | Content variety: 8 title forms, 10 item patterns, item counts and text lengths, with the plan fields plan_check reads |
 | `references/storylines.md` | 14 storyline patterns (SL01-SL14) with variants: the slide order picked from the context, bending rules and the rhythm dials |
 | `scripts/plan_check.js` | Lints `plan.json` before building: repeats, rhythm, quotas, storyline, and order versus earlier decks (`--record` adds the deck to `~/.cache/casedeck/history.json`) |

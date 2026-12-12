@@ -35,11 +35,12 @@ const firstApx = ALL.findIndex((s) => s.appendix);
 if (firstApx >= 0 && ALL.slice(firstApx).some((s) => !s.appendix)) E("appendix slides must come after every core slide");
 const MAXUSE = mode === "full" ? 3 : 2;
 
-const CHART = ["columnChart", "barRank", "barCompare", "waterfall", "scoreGrid", "stackedBars", "bubbleChart", "slope", "heatmap", "stairs", "marimekko", "dumbbell", "driverTree"];
-const TILE = ["iconGrid", "cardGrid", "logoWall", "fourBox", "questionGrid"];
+const CHART = ["columnChart", "barRank", "barCompare", "waterfall", "scoreGrid", "stackedBars", "bubbleChart", "slope", "heatmap", "stairs", "marimekko", "dumbbell", "driverTree", "pareto", "controlChart", "riskMatrix"];
+const TILE = ["iconGrid", "cardGrid", "logoWall", "fourBox", "questionGrid", "imageCards"];
 const STAPLE = ["argumentList", "house", "heatmap", "stackedBars", "bubbleChart", "slope", "stairs", "venn", "milestones", "statement", "orgTree", "cycle",
-  "driverTree", "marimekko", "dumbbell", "annotatedPicture", "prosCons", "fourBox", "spectrum", "textColumns", "questionGrid", "zigzag"];
-const BREATH = ["statement", "heroStat", "venn", "photoPanel", "cycle", "textColumns", "annotatedPicture", "spectrum"];
+  "driverTree", "marimekko", "dumbbell", "annotatedPicture", "prosCons", "fourBox", "spectrum", "textColumns", "questionGrid", "zigzag",
+  "scqa", "persona", "checkMatrix", "fishbone", "pareto", "controlChart", "formulaCard", "journey", "riskMatrix", "marketSize", "acronym", "currentFuture"];
+const BREATH = ["statement", "heroStat", "venn", "photoPanel", "cycle", "textColumns", "annotatedPicture", "spectrum", "imageCards", "marketSize"];
 const blocksOf = (s) => [s.main, ...(s.support || [])].filter(Boolean);
 const has = (s, list) => blocksOf(s).some((b) => list.includes(b));
 const lbl = (i) => `slide ${i + 1}`;
