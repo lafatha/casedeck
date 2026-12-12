@@ -953,7 +953,7 @@ async function house(s, { x, y, w, h }, { roof, pillars, base }) {
 // Heatmap: rows x columns, each cell shaded by level 0-3 (white, tint, main, deep) with optional short text; legend below.
 // cols: [..]; rows: [{icon, label, cells: [level | {v, text}]}]; legend: [4 labels for levels 0-3]
 async function heatmap(s, { x, y, w, h }, { title, head = "none", cols: hd, rows: rs, legend = ["None", "Low", "Medium", "High"], labelW = 2.4 }) {
-  const top = y + (await blockHead(s, { x, y, w }, title, head)), headH = 0.42, legH = 0.32, g = 0.05;
+  const top = y + (await blockHead(s, { x, y, w }, title, head)), headH = 0.42, legH = legend ? 0.32 : 0, g = 0.05;
   const cw = (w - labelW) / hd.length, rh = (y + h - top - headH - legH - 0.08) / rs.length;
   const fill = [WHITE, P.tint, P.main, P.deep], fg = [INK, INK, WHITE, WHITE];
   hd.forEach((c, j) => T(s, c, { x: x + labelW + j * cw, y: top, w: cw, h: headH, fontSize: 9.5, bold: true, align: "center", valign: "bottom" }));
@@ -968,12 +968,14 @@ async function heatmap(s, { x, y, w, h }, { title, head = "none", cols: hd, rows
     });
   }
   const ly = y + h - legH; let lx = x + w;
-  for (let k = 3; k >= 0; k--) { lx -= 1.25; box(s, lx, ly + 0.08, 0.3, legH - 0.16, k === 0 ? { line: RULE, lw: 0.75 } : { fill: fill[k], noLine: true }); T(s, legend[k], { x: lx + 0.36, y: ly, w: 0.86, h: legH, fontSize: 9 }); }
+  if (legend) for (let k = 3; k >= 0; k--) { lx -= 1.25; box(s, lx, ly + 0.08, 0.3, legH - 0.16, k === 0 ? { line: RULE, lw: 0.75 } : { fill: fill[k], noLine: true }); T(s, legend[k], { x: lx + 0.36, y: ly, w: 0.86, h: legH, fontSize: 9 }); }
 }
 
+// (heatmap: legend: null drops the legend row when a panel title already explains the shades.)
 // Stacked columns: mix or share per group (100% or absolute). series: 2-4 legend names; items: [{label, values: [...], total}]
+// fmt: formats absolute segment values (e.g. v => cd.numFmt(v, { lang: "id" }) for thousands separators).
 // Segments use deep, main, tint and white (outlined), in that order; the value prints inside when the segment is tall enough.
-async function stackedBars(s, { x, y, w, h }, { title, head = "grad", series, items, percent = true, note, unit = "%" }) {
+async function stackedBars(s, { x, y, w, h }, { title, head = "grad", series, items, percent = true, note, unit = "%", fmt = String }) {
   const top = y + (await blockHead(s, { x, y, w }, title, head)), noteH = note ? 0.3 : 0, legH = 0.3, labH = 0.42, totH = percent ? 0 : 0.26;
   const fills = [P.deep, P.main, P.tint, WHITE], fg = [WHITE, WHITE, INK, INK];
   const step = Math.min(1.95, w / series.length); let lx = x; // legend stays inside the block width
@@ -987,7 +989,7 @@ async function stackedBars(s, { x, y, w, h }, { title, head = "grad", series, it
     it.values.forEach((v, k) => {
       const share = percent ? (v / sum) * 100 : v, sh = ah * share / M; cy -= sh;
       box(s, bx, cy, bw, sh, k === 3 ? { line: INK, lw: 0.75 } : { fill: fills[k], line: WHITE, lw: 0.75 });
-      if (sh > 0.24) T(s, percent ? Math.round(share) + unit : String(v), { x: bx, y: cy, w: bw, h: sh, fontSize: 9.5, bold: true, color: fg[k], align: "center" });
+      if (sh > 0.24) T(s, percent ? Math.round(share) + unit : fmt(v), { x: bx, y: cy, w: bw, h: sh, fontSize: 9.5, bold: true, color: fg[k], align: "center" });
     });
     if (!percent) T(s, it.total ?? String(sum), { x: x + i * cw, y: cy - totH, w: cw, h: totH, fontSize: 10, bold: true, align: "center" });
     T(s, it.label, { x: x + i * cw + 0.04, y: base + 0.05, w: cw - 0.08, h: labH - 0.05, fontSize: 9.5, align: "center", valign: "top" });
@@ -1465,7 +1467,7 @@ async function scqa(s, { x, y, w, h }, { rows: rs, hi = -1, labelW = 1.7 }) {
 async function persona(s, { x, y, w, h }, { image, name, tagline, rows: rs, imageW }) {
   const iw = imageW || Math.min(1.9, w * 0.3);
   if (image) await picture(s, { x, y, w: iw, h }, await tight(res3d(image, 3)), { alt: "persona", valign: "bottom" });
-  const tx = x + iw + 0.12, tw = w - iw - 0.12, nameH = 0.36, tagH = tagline ? 0.34 : 0, lw0 = rs.some((r) => r.icon) ? 1.25 : 0.95;
+  const tx = x + iw + 0.12, tw = w - iw - 0.12, nameH = 0.36, tagH = tagline ? 0.34 : 0, lw0 = Math.min(rs.some((r) => r.icon) ? 1.25 : 0.95, tw * 0.44);
   T(s, name, { x: tx, y, w: tw, h: nameH, fontSize: 14, bold: true });
   if (tagline) { await grad(s, tx, y + nameH, tw, tagH); T(s, tagline, { x: tx + 0.1, y: y + nameH, w: tw - 0.2, h: tagH, fontSize: 10.5, bold: true, italic: true, color: WHITE, align: "center" }); }
   const top = y + nameH + tagH + 0.08, g = 0.06, rh = (y + h - top - g * (rs.length - 1)) / rs.length, lw = lw0;
@@ -1484,7 +1486,7 @@ async function persona(s, { x, y, w, h }, { image, name, tagline, rows: rs, imag
 // an outlined black circle with a cross for no, text cells allowed. cols: ["Valuable", ...]; rows: [{label, icon, cells: [true, false, "text"], result}]
 // resultHead: title of an optional last column that states the consequence (accent when every cell is true).
 async function checkMatrix(s, { x, y, w, h }, { cols: cs, rows: rs, labelW = 3.0, resultHead, labelHead = "" }) {
-  const hh = 0.4, resW = resultHead ? 2.2 : 0, cw = (w - labelW - resW) / cs.length, rh = (h - hh - 0.06) / rs.length;
+  const hh = 0.4, resW = resultHead ? Math.min(2.2, w * 0.28) : 0, cw = (w - labelW - resW) / cs.length, rh = (h - hh - 0.06) / rs.length;
   await header(s, { x, y, w: labelW - 0.04, h: hh }, labelHead);
   cs.forEach((c, j) => { box(s, x + labelW + j * cw, y, cw - 0.04, hh, { fill: P.tint, noLine: true }); T(s, c, { x: x + labelW + j * cw, y, w: cw - 0.04, h: hh, fontSize: 10, bold: true, align: "center" }); });
   if (resultHead) { await grad(s, x + w - resW, y, resW, hh); T(s, resultHead, { x: x + w - resW, y, w: resW, h: hh, fontSize: 10, bold: true, color: WHITE, align: "center" }); }
@@ -1871,15 +1873,21 @@ function capability({ usl, lsl, mean, sd, lang = "id" }) {
     result: `Cpk ${f(cpk)}`, label: cpk >= 1.33 ? (id ? "Proses mampu (≥ 1,33)" : "Capable (≥ 1.33)") : (id ? "Belum mampu (< 1,33)" : "Not capable (< 1.33)") } };
 }
 
-// Headed panel: the building unit of a dense slide. Draws the head and returns the body rect to put a block or bullets in.
-// style: "bar" (gradient bar + thin frame, default) | "tint" (tint bar + frame) | "num" (accent number circle + bold lead sentence, no frame)
+// Headed panel: the building unit of a dense slide. Draws the head and a frame, and returns the body rect inside the frame.
+// Every piece of text on a slide sits inside a panel, a box or a table: never loose on the slide.
+// style: "bar" (gradient bar, default) | "tint" (tint bar) | "num" (tint bar with an accent number circle and a bold lead sentence:
+// the "1 ... 2 ...which results in ..." chain of case decks). The frame is always drawn unless frame: false (only when the
+// block inside draws its own frame).
 async function panel(s, { x, y, w, h }, { title, style = "bar", n, frame = true, headH } = {}) {
   if (style === "num") {
-    const hh = headH || 0.5, d = 0.38;
-    s.addShape(pres.shapes.OVAL, { x, y: y + (hh - d) / 2, w: d, h: d, fill: { color: P.main }, line: { type: "none" } });
-    T(s, String(n ?? ""), { x, y: y + (hh - d) / 2, w: d, h: d, fontSize: 13, bold: true, color: WHITE, align: "center" });
-    T(s, title, { x: x + d + 0.12, y, w: w - d - 0.12, h: hh, fontSize: 11, bold: true });
-    return { x: x + d + 0.12, y: y + hh + 0.02, w: w - d - 0.12, h: h - hh - 0.02, valign: "top" }; // body indented under the lead, read from the top
+    const hh = headH || 0.46, d = Math.min(0.34, hh - 0.08);
+    box(s, x, y, w, hh, { fill: P.tint, noLine: true });
+    s.addShape(pres.shapes.OVAL, { x: x + 0.08, y: y + (hh - d) / 2, w: d, h: d, fill: { color: P.main }, line: { type: "none" } });
+    T(s, String(n ?? ""), { x: x + 0.08, y: y + (hh - d) / 2, w: d, h: d, fontSize: 12, bold: true, color: WHITE, align: "center" });
+    T(s, title, { x: x + d + 0.2, y, w: w - d - 0.3, h: hh, fontSize: 10.5, bold: true });
+    if (frame) box(s, x, y + hh, w, h - hh, { line: RULE, lw: 0.75 });
+    const p = frame ? 0.1 : 0;
+    return { x: x + p, y: y + hh + 0.06, w: w - 2 * p, h: h - hh - 0.06 - p };
   }
   const hh = headH || 0.34;
   if (style === "tint") { box(s, x, y, w, hh, { fill: P.tint, noLine: true }); T(s, title, { x: x + 0.12, y, w: w - 0.24, h: hh, fontSize: 11, bold: true, align: "center" }); }
@@ -2110,12 +2118,13 @@ async function assumptions(s, { x, y, w, h }, { rows: rs, valueW = 1.1 }) {
   }
 }
 
-// Bullet body for a panel: a small accent square as the mark, bold lead + text per bullet. items: [{lead, text}] or strings.
-function bullets(s, { x, y, w, h, valign: rv }, items, { pt = 9.5, valign = rv || "middle" } = {}) {
+// Bullet body for a panel: bold lead + text per bullet. marker: "dot" (round, default) | "chevron" (">" in the accent).
+// Never square bullets. items: [{lead, text}] or strings. Put it inside a panel or box, never loose on the slide.
+function bullets(s, { x, y, w, h, valign: rv }, items, { pt = 9.5, valign = rv || "middle", marker = "dot" } = {}) {
   const runs = [];
   items.forEach((it, i) => {
     const o = typeof it === "string" ? { text: it } : it, last = i === items.length - 1;
-    runs.push({ text: "■  ", options: { color: P.main, fontSize: pt - 2 } });
+    runs.push(marker === "chevron" ? { text: ">  ", options: { color: P.main, bold: true, fontSize: pt } } : { text: "●  ", options: { color: P.main, fontSize: pt - 2.5 } });
     if (o.lead) runs.push({ text: o.lead + (o.text ? ": " : ""), options: { bold: true, fontSize: pt } });
     runs.push({ text: o.text || "", options: { fontSize: pt, breakLine: !last } });
   });

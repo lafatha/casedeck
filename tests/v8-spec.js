@@ -99,7 +99,7 @@ const SLIDES = [
   { head: { title: `Margin EBITDA naik dari ${pc(M.ebitdaPct[0])} ke ${pc(M.ebitdaPct[4])} karena biaya tetap tersebar ke volume`, subtitle: "Proyeksi laba rugi 2026-2030, Rp juta" },
     build: async (s) => {
       const [t, btm] = rows(C, [1.9, 1], 0.16);
-      await cd.plTable(s, t, { model: M, unit: "Rp juta", lang: L, hi: "ebitda" });
+      await cd.plTable(s, await cd.panel(s, t, { title: "Laba rugi 2026-2030 (Rp juta)" }), { model: M, unit: "Rp juta", lang: L, hi: "ebitda" });
       const [a, b2, c3] = cols(btm, [1, 1, 1.1], 0.2);
       let b = await cd.panel(s, a, { title: "Penggerak margin kotor", style: "tint" });
       cd.bullets(s, b, [
@@ -118,7 +118,7 @@ const SLIDES = [
     build: async (s) => {
       const [t, btm] = rows(C, [1.05, 1], 0.18);
       const [a, b2] = cols(t, [1.55, 1], 0.3);
-      let b = await cd.panel(s, a, { style: "num", n: 1, title: `Arus kas terdiskonto kumulatif berbalik positif pada ${M.bepD}`, frame: false });
+      let b = await cd.panel(s, a, { style: "num", n: 1, title: `Arus kas terdiskonto kumulatif berbalik positif pada ${M.bepD}` });
       await cd.cashflowChart(s, b, { model: M, series: "cumD", unit: "Rp juta, diskonto 14% per tahun", lang: L });
       b = await cd.panel(s, b2, { style: "num", n: 2, title: "Membaca angkanya" });
       cd.bullets(s, b, [

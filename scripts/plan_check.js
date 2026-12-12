@@ -78,7 +78,11 @@ for (let i = 2; i < n; i++) if (S[i].weight && S[i].weight === S[i - 1].weight &
 const FIN = ["plTable", "cashflowChart", "feasibility", "scenarios", "tornado", "unitEconomics", "breakEven"];
 const asksMoney = /business case|investas|investment|kelayakan|feasib|ekspansi|expansion|launch|peluncuran|bisnis baru|new business|competition|lomba|proposal|capex|modal/i.test([plan.context, plan.question, plan.storyline].join(" "));
 const finUsed = S.filter((s) => has(s, FIN)).length;
-if (asksMoney && n >= 6 && finUsed < 2) E(`the deck argues an investment or a business case but has ${finUsed} financial-engine slide(s): add at least two (${FIN.join(", ")}), computed with cd.finModel`);
+const finMin = n >= 10 ? 2 : 1, finMax = Math.max(1, Math.round(n * 0.3));
+if (asksMoney && n >= 6 && finUsed < finMin) E(`the deck argues an investment or a business case but has ${finUsed} financial-engine slide(s): add ${finMin} (${FIN.join(", ")}), computed with cd.finModel`);
+if (finUsed > finMax) E(`${finUsed} financial-engine slides out of ${n}: ideas first, numbers last (max ${finMax}; SKILL.md rule 11)`);
+const firstFin = S.findIndex((s) => has(s, FIN));
+if (firstFin >= 0 && n >= 5 && firstFin < Math.floor(n * 0.5)) E(`${lbl(firstFin)} is a financial-engine slide in the first half: put the ideas (problem, analysis, strategy, initiatives) before the numbers`);
 else if (asksMoney && finUsed < 1) W("the deck argues an investment: consider a feasibility or unit-economics slide (variants.md group X)");
 
 // ---- density: the bar is a case-competition deck (120-250 content words, 3-5 panels per slide)

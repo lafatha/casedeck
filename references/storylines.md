@@ -60,7 +60,7 @@ Each line is a sequence of **slide roles**. A role is not a block. For example, 
 - A: The ask -> Value at stake -> Bridge (waterfall) -> Costs and timing -> Risks -> Decision needed
 - B: Options -> Scoring -> The pick -> Value and cost of the pick -> Risks -> Ask
 - C: Big number first -> What drives it -> Sensitivities -> Phased investment -> Ask
-- D (case competition): Executive summary (numbered panels + feasibility KPIs) -> Market size -> Problem and root cause -> Solution pillars -> Unit economics -> Profit and loss -> Cash flow and feasibility -> Scenarios and sensitivity -> Risks and mitigation -> Roadmap
+- D (case competition, ideas first): Executive summary (SCQA or numbered panels + headline numbers) -> Background or industry -> Problem framing (issue tree, root cause) -> Analysis (customer persona, competitor, internal) -> Named strategy (letter framework, pillars) -> One slide per initiative -> Implementation roadmap -> Financial projection (1-3 slides) -> Risks -> Conclusion. In 6 slides: summary -> problem -> customer -> strategy and roadmap -> how the main initiative works -> financials and risks.
 - Every variant: the financial slides come from one `cd.finModel` (variants.md group X), and the executive summary quotes the same NPV, IRR and payback.
 
 **SL04 Implementation plan**

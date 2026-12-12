@@ -9,7 +9,8 @@
 // Checks: text under 9 pt, em/en dashes and unicode arrows, acronyms, banned shapes (rounded rectangles, shadows),
 // shapes off the slide, anything extra bottom-left, likely text overflow, text boxes overlapping each other,
 // content stuck to the top of its box, empty horizontal bands in the content area, brands named without a logo,
-// thin slides (content words under 90 = error, under 120 = warning; title, subtitle and source line not counted).
+// thin slides (content words under 90 = error, under 120 = warning; title, subtitle and source line not counted),
+// loose text that no panel, box, table or picture holds.
 // Exit code 1 on any ERROR (or any WARN with --strict). Render and look at the slides as well: this catches most, not all.
 const fs = require("fs"), JSZip = require("jszip");
 const args = process.argv.slice(2), file = args.find((a) => !a.startsWith("--"));
@@ -24,6 +25,14 @@ const EMU = 914400, SW = 13.333, SH = 7.5, CT = 1.58, CB = 6.5;
 const out = [], E = (n, m) => out.push(["ERROR", n, m]), W = (n, m) => out.push(["warn ", n, m]);
 
 const num = (s, re) => { const m = s.match(re); return m ? +m[1] : null; };
+// A shape that can hold text: a picture (gradient bars are pictures), a table or chart, or a filled or outlined shape.
+function framedOf(kind, body) {
+  if (kind === "pic" || kind === "graphicFrame") return true;
+  if (kind !== "sp") return false;
+  const spPr = (body.match(/<p:spPr>([\s\S]*?)<\/p:spPr>/) || [, ""])[1], ln = (spPr.match(/<a:ln[^>]*>([\s\S]*?)<\/a:ln>/) || [, null])[1];
+  const fill = /<a:solidFill>|<a:gradFill>/.test(spPr.replace(/<a:ln[\s\S]*?<\/a:ln>/, ""));
+  return fill || (ln != null && !/<a:noFill/.test(ln));
+}
 function parseShapes(xml) {
   const shapes = [];
   const re = /<p:(sp|pic|graphicFrame|cxnSp)>([\s\S]*?)<\/p:\1>/g; let m;
@@ -37,7 +46,7 @@ function parseShapes(xml) {
     const paras = [...body.matchAll(/<a:p>([\s\S]*?)<\/a:p>/g)].map((p) => [...p[1].matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map((t) => t[1]).join(""));
     shapes.push({ kind, isPh, x: x / EMU, y: y / EMU, w: cx / EMU, h: cy / EMU, runs, paras, text: runs.map((r) => r.t).join(" ").trim(),
       geom: (body.match(/prstGeom prst="(\w+)"/) || [, ""])[1], shadow: /outerShdw|innerShdw/.test(body), anchor: (body.match(/anchor="(\w+)"/) || [, "ctr"])[1],
-      rot: /<a:xfrm[^>]*rot="/.test(body),
+      rot: /<a:xfrm[^>]*rot="/.test(body), framed: framedOf(kind, body),
       line: kind === "cxnSp" || (body.match(/prstGeom prst="(\w+)"/) || [, ""])[1] === "line" });
   }
   return shapes;
@@ -107,6 +116,15 @@ const overlapArea = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.
     else if (words < floor) E(n, `thin slide: ${words} content words (need 120-250${isLight ? "; 60+ on a light slide" : "; pass --light " + n + " if it is the planned light slide"})`);
     else if (!isLight && words < 120) W(n, `${words} content words; aim for 120-250 with 3-5 headed panels`);
     if (dens && !isLight && body.length < 8) W(n, `only ${body.length} text boxes in the content area; dense slides have 3-5 panels with heads, evidence and a so-what`);
+    // loose text: every text in the content area sits inside a panel, box, table, picture or tile (no floating text)
+    if (dens) {
+      const holders = S.filter((s) => s.framed && !s.line && !s.text && s.w > 0.25 && s.h > 0.2);
+      for (const t of body) {
+        const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+        if (!holders.some((c) => cx >= c.x - 0.03 && cx <= c.x + c.w + 0.03 && cy >= c.y - 0.03 && cy <= c.y + c.h + 0.03))
+          E(n, `loose text outside any panel, box or grid: "${t.text.slice(0, 45)}" (wrap it in cd.panel or a box)`);
+      }
+    }
     // brands
     for (const br of brands) if (new RegExp(`\\b${br.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(slideText) && !S.some((s) => s.kind === "pic")) E(n, `"${br}" is named but the slide has no logo picture`);
   }
