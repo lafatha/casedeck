@@ -26,10 +26,17 @@ git clone https://github.com/lafatha/casedeck ~/.claude/skills/casedeck
 
 That's it. Claude asks a few questions, shows you the storyline, then builds the `.pptx`.
 
+## Evidence-backed benchmarks
+
+For company KPI comparisons, see [the benchmark workflow](references/benchmark.md).
+It covers linked citations under logos, optional right-column PDF excerpts,
+APA 7 references and validation. Only the excerpt helper needs `pymupdf`.
+
 ## Example prompts
 
 ```
 /casedeck report.pdf chapter 4, 5 slides
+/casedeck benchmark KPI antar perusahaan, cara ukur, PIC dan frekuensi jika ada, screenshot sumber di kanan, PPT dan PDF
 /casedeck make a test deck, medical thing, needs illustration
 /casedeck 10 slides SAP migration business case, use my template client.potx
 /casedeck quick 4 slides from interview-notes.md, no images

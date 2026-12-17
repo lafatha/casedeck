@@ -1,11 +1,15 @@
 ---
 name: casedeck
-description: Turn one chapter or section of a document (report, thesis, case study, interview analysis) into a few dense, minimalist, consulting-style PowerPoint slides with core content only, no cover, agenda, intro or thank-you slide. Square boxes, circles as the only rounded shape, gradient header bars, line icons plus glossy 3D icons, characters and isometric scenes from its own asset library, the official logo of every brand named (searched on the web without being asked) and other web-sourced assets with the background removed, black/white text, one accent colour (red by default), no acronyms. Use when the user types /casedeck or asks for a "packed", "padat", "slide inti" or "kayak deck konsultan" .pptx built from a document section.
+description: Turn a document section or research into dense, minimalist consulting-style PowerPoint slides. Use for /casedeck, "packed", "padat", "slide inti", "kayak deck konsultan", and company KPI benchmark decks (cara ukur, PIC, frekuensi, screenshot bukti sumber). Supports an optional evidence PDF with original report excerpts and APA 7 references. Core content only, real logos, square boxes, gradient headers, line icons and optional 3D assets. One accent colour, red by default.
 ---
 
 # casedeck
 
-You build packed core slides as a **.pptx** (never PDF or any other output format) from a section of a source document, or from research or illustrative content when the user agrees, using the block library in `scripts/casedeck.js`. Deck sizes: quick (3-5), standard (6-12) or full (13+, appendix allowed).
+You build packed core slides as a **.pptx** from a section of a source document, or from research or illustrative content when the user agrees, using the block library in `scripts/casedeck.js`. Deck sizes: quick (3-5), standard (6-12) or full (13+, appendix allowed).
+
+## Company benchmarks and source screenshots
+
+For company KPI comparisons or requests to show a source passage beside each claim, read [the benchmark workflow](references/benchmark.md) first. Apply it to benchmark and reference slides only. Its specific rules replace conflicting defaults below for planning, density, variation, acronyms, citations, assets and delivery. Use an evidence matrix rather than the narrative plan checker for a table-only deck. Keep the usual visual and factual checks. Do not turn a normal case deck into a benchmark just because it mentions a KPI.
 
 ## Rules (hard)
 
@@ -239,7 +243,7 @@ Output is always a .pptx. When the client may edit numbers, use `cd.nativeChart`
    - cut-out halos
 
    Fix in the spec, rebuild and re-render until it's clean.
-9. **Deliver** the .pptx only. Record the deck so the next deck can't repeat its order: `node "$SK/scripts/plan_check.js" /scratch/plan.json --record`. Copy the final .pptx to the user's folder, then tell them:
+9. **Deliver** the .pptx only by default. For a narrative plan record the deck so the next deck can't repeat its order: `node "$SK/scripts/plan_check.js" /scratch/plan.json --record`. Copy the final .pptx to the user's folder, then tell them:
    - where it is
    - what each slide contains, as a short table
    - which assets you used, and their sources
