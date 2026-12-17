@@ -2,6 +2,8 @@
 
 Use the user's scope, language, approved topics, companies and output location. Reuse existing research and code when revising. Ask only about a missing decision that changes the work. For a new benchmark, summarize scope and proposed topics briefly; do not re-request approval for an agreed revision. Keep ordinary narrative slides on the normal workflow.
 
+**Default: compact tables with citations, no evidence column.** Keep the research matrix internal. Unless the user explicitly requests source excerpts or screenshots, skip cropping, the excerpt helper and extra evidence pages. A request for links or PDF output is not a screenshot request. If the user says to omit evidence, remove any inherited excerpts on revision.
+
 ## Build the evidence matrix first
 
 1. Keep one record per claim: company and entity/site, reporting period, initiative or KPI, result and unit, population, method, explicitly named role and duties, cadence, evidence type, source ID, PDF page and section/table. Preserve exclusions, denominators and time windows. Use the matrix as the plan for repeated comparison pages. No storytelling or layout quotas for these pages.
@@ -17,7 +19,7 @@ Use the user's scope, language, approved topics, companies and output location. 
 - If evidence screenshots are requested, add **Source excerpt** as the rightmost column for every row. Use a real crop, never recreated text. Label with 1-based PDF page and the section/table; note a different printed page separately. Keep enough context to identify units, cohort and period. If evidence spans columns/pages, show separate labeled clips, not a seamless composite. Link both caption and image to the original page. Fit without stretching; inspect at presentation size and zoom. Give a difficult row more space instead of shrinking the text.
 - End with `References` only, no subtitle, table, logos or footer. Use alphabetical APA 7 entries with hanging indents: Corporate author. (Year). *Report title in sentence case*. Direct URL. Omit a duplicate publisher; disambiguate same-author/year as a/b consistently. Link the URL online. If offline copies were requested, link the title to the relative report path and verify it from the delivered folder. Keep APA references separate from evidence rows.
 
-## Reproducible clips and verification
+## Reproducible clips (only on explicit request)
 
 Use `python3 -m pip install pymupdf` in the working environment if missing. Save a JSON array outside the skill, with one record per excerpt. `file` is relative to the JSON, `page` is the PDF position, `clip` is `[left, top, right, bottom]` in unrotated PDF points from top left. Use `page.search_for()` to locate candidates, then inspect the actual crop. `anchor` is text that must occur inside it. For scans, inspect manually and mark `scan: true` instead. `slide` is the final 1-based output page.
 

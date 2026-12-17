@@ -9,6 +9,8 @@ You build packed core slides as a **.pptx** from a section of a source document,
 
 ## Company benchmarks and source screenshots
 
+**Source screenshots are off by default.** Only include them when the user explicitly asks for evidence excerpts or screenshots. A benchmark, source verification, citations or PDF export alone does not opt in. Do not prompt for this option. Keep checking facts and citing sources either way.
+
 For company KPI comparisons or requests to show a source passage beside each claim, read [the benchmark workflow](references/benchmark.md) first. Apply it to benchmark and reference slides only. Its specific rules replace conflicting defaults below for planning, density, variation, acronyms, citations, assets and delivery. Use an evidence matrix rather than the narrative plan checker for a table-only deck. Keep the usual visual and factual checks. Do not turn a normal case deck into a benchmark just because it mentions a KPI.
 
 ## Rules (hard)
